@@ -23,3 +23,62 @@ jobs:
                   re-pull-request-title: '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9-]+\))?!?: .+'
                   commit-message-subject-max-length: 72
                   commit-message-body-max-length: 100
+
+    go-lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: go.mod
+            - name: Lint Go
+              uses: golangci/golangci-lint-action@v9
+              with:
+                  version: v2.13
+
+    go-fmt:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: go.mod
+            - name: Check Go formatting
+              run: |
+                  unformatted="$(gofmt -l .)"
+                  test -z "$unformatted"
+
+    go-test:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: go.mod
+            - run: go test ./...
+
+    go-build:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: go.mod
+            - run: go build ./...
+
+    go-tidy:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-go@v6
+              with:
+                  go-version-file: go.mod
+            - name: Check Go module files
+              run: |
+                  go mod tidy
+                  test -z "$(git status --porcelain --untracked-files=all -- go.mod go.sum)"
