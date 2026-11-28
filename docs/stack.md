@@ -15,3 +15,9 @@
 | Flyway | goose migrations |
 | JNDI | pgxpool |
 | WAR on WildFly | One Go binary in Docker |
+
+| Feature | Transport |
+| --- | --- |
+| Point checks and batch uploads | HTTP under `/api/*`, JSON-RPC 2.0 |
+| History export | Streamed CSV over HTTP |
+| Live history updates | WebSocket, with history reloaded on reconnect |
