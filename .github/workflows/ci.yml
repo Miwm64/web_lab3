@@ -32,10 +32,15 @@ jobs:
             - uses: actions/setup-go@v6
               with:
                   go-version-file: go.mod
-            - name: Lint Go
-              uses: golangci/golangci-lint-action@v9
-              with:
-                  version: v2.13
+            - name: Install golangci-lint
+              shell: bash
+              env:
+                  GOLANGCI_LINT_VERSION: 2.13.1
+              run: |
+                  release="golangci-lint-${GOLANGCI_LINT_VERSION}-linux-amd64"
+                  curl -fsSL "https://github.com/golangci/golangci-lint/releases/download/v${GOLANGCI_LINT_VERSION}/${release}.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+                  echo "$RUNNER_TEMP/$release" >> "$GITHUB_PATH"
+            - run: make lint
 
     go-fmt:
         runs-on: ubuntu-latest
@@ -46,9 +51,7 @@ jobs:
               with:
                   go-version-file: go.mod
             - name: Check Go formatting
-              run: |
-                  unformatted="$(gofmt -l .)"
-                  test -z "$unformatted"
+              run: make fmt
 
     go-test:
         runs-on: ubuntu-latest
@@ -58,7 +61,7 @@ jobs:
             - uses: actions/setup-go@v6
               with:
                   go-version-file: go.mod
-            - run: go test ./...
+            - run: make test
 
     go-build:
         runs-on: ubuntu-latest
@@ -68,7 +71,7 @@ jobs:
             - uses: actions/setup-go@v6
               with:
                   go-version-file: go.mod
-            - run: go build ./...
+            - run: make build
 
     go-tidy:
         runs-on: ubuntu-latest
@@ -79,6 +82,4 @@ jobs:
               with:
                   go-version-file: go.mod
             - name: Check Go module files
-              run: |
-                  go mod tidy
-                  test -z "$(git status --porcelain --untracked-files=all -- go.mod go.sum)"
+              run: make tidy
