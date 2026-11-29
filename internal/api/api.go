@@ -7,12 +7,14 @@ import (
 )
 
 func HandleAPI(w http.ResponseWriter, r *http.Request) {
+	// read json
 	body, err := io.ReadAll(r.Body)
 	if err != nil || !json.Valid(body) {
 		writeError(w, nil, JSONRPCError{-32700, "Parse error"})
 		return
 	}
 
+	// parse into request
 	var req JsonRPCRequest
 	err = json.Unmarshal(body, &req)
 	if err != nil || req.Version != "2.0" || req.Method == nil ||
@@ -21,14 +23,23 @@ func HandleAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// TODO check csrf, token
+
+	// handle response
 	var responseData any
+	var jsonRPCErr *JSONRPCError
 	switch *req.Method {
 	case MethodPing:
 		responseData = "pong"
 	case MethodCheckHit:
-		responseData = checkHit()
+		responseData, jsonRPCErr = handleCheckHit(req.Params)
 	default:
-		writeJsonRPCError(w, req.ID, JSONRPCError{-32601, "Invalid Method"})
+		jsonRPCErr = &JSONRPCError{-32601, "Invalid Method"}
+	}
+
+	// write back
+	if jsonRPCErr != nil {
+		writeJsonRPCError(w, req.ID, *jsonRPCErr)
 		return
 	}
 
@@ -63,6 +74,6 @@ func writeJSONRpcSuccess(w http.ResponseWriter, responseData any, req *JsonRPCRe
 	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(JsonRPCSuccessResponse{
 		JsonRPCResponse: JsonRPCResponse{Version: "2.0", ID: req.ID},
-		Data:            responseData,
+		Result:          responseData,
 	})
 }

@@ -12,7 +12,7 @@ type JsonRPCErrorResponse struct {
 
 type JsonRPCSuccessResponse struct {
 	JsonRPCResponse
-	Data any `json:"data"`
+	Result any `json:"result"`
 }
 
 type JSONRPCError struct {
