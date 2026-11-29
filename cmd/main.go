@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/Miwm64/web_lab3/internal/api"
@@ -25,5 +26,8 @@ func main() {
 	r.Get("/ws/history", websocket.HandleWebSocket) // jsonrpc notification
 	r.Post("/api", api.HandleAPI)                   // jsonrpc answer
 
-	http.ListenAndServe("localhost:8080", r)
+	err := http.ListenAndServe("localhost:8080", r)
+	if err != nil {
+		log.Fatal(err)
+	}
 }
