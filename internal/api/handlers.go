@@ -9,8 +9,8 @@ func handleCheckHit(params json.RawMessage) (bool, *JSONRPCError) {
 		R *float64 `json:"r"`
 	}
 	if err := json.Unmarshal(params, &p); err != nil ||
-		p.X == nil || p.Y == nil || p.R == nil {
+		p.X == nil || p.Y == nil || p.R == nil || *p.R <= 0 {
 		return false, &JSONRPCError{-32602, "Invalid params"}
 	}
-	return true, nil
+	return checkHit(*p.X, *p.Y, *p.R), nil
 }
