@@ -14,6 +14,14 @@ func main() {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
+	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "web/index.html") // main html
+	})
+
+	assets := http.FileServer(http.Dir("web/static"))
+	r.Handle("/static/*", http.StripPrefix("/static/", assets)) // static files: html, js, css
+
+	r.Get("/static", api.HandleAPI)
 	r.Get("/ws/history", websocket.HandleWebSocket) // jsonrpc notification
 	r.Post("/api", api.HandleAPI)                   // jsonrpc answer
 
