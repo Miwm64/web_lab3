@@ -38,6 +38,10 @@ func HandleAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// write back
+	if req.ID == nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	if jsonRPCErr != nil {
 		writeJsonRPCError(w, req.ID, *jsonRPCErr)
 		return
@@ -65,11 +69,6 @@ func writeJsonRPCError(w http.ResponseWriter, id *int, rpcErr JSONRPCError) {
 }
 
 func writeJSONRpcSuccess(w http.ResponseWriter, responseData any, req *JsonRPCRequest) {
-	if req.ID == nil {
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(JsonRPCSuccessResponse{
