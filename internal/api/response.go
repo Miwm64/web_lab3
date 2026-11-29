@@ -10,6 +10,11 @@ type JsonRPCErrorResponse struct {
 	JSONRPCError JSONRPCError `json:"error"`
 }
 
+type JsonRPCSuccessResponse struct {
+	JsonRPCResponse
+	Data any `json:"data"`
+}
+
 type JSONRPCError struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
