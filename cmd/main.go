@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -15,36 +14,44 @@ import (
 )
 
 func main() {
-	fmt.Println("Starting web_lab3...")
-	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	handler, cleanup, err := createHandler(context.Background())
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
-	defer pool.Close()
-
-	if err := pool.Ping(ctx); err != nil {
-		log.Fatal(err)
-	}
-
+	defer cleanup()
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, "web/index.html") // main html
+		http.ServeFile(w, r, "web/index.html")
 	})
 
 	assets := http.FileServer(http.Dir("web/static"))
-	r.Handle("/static/*", http.StripPrefix("/static/", assets)) // static files: html, js, css
+	r.Handle("/static/*", http.StripPrefix("/static/", assets))
+	r.Get("/ws/history", websocket.HandleWebSocket)
+	r.Post("/api", handler.HandleAPI)
 
-	r.Get("/static", api.HandleAPI)
-	r.Get("/ws/history", websocket.HandleWebSocket) // jsonrpc notification
-	r.Post("/api", api.HandleAPI)                   // jsonrpc answer
+	return http.ListenAndServe(":4000", r)
+}
 
-	err = http.ListenAndServe(":4000", r)
+func createHandler(ctx context.Context) (*api.Handler, func(), error) {
+	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
-		log.Fatal(err)
+		return nil, nil, err
 	}
+
+	if err := pool.Ping(ctx); err != nil {
+		pool.Close()
+		return nil, nil, err
+	}
+
+	return api.New(pool), pool.Close, nil
 }
