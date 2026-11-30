@@ -74,7 +74,6 @@ const lockAreaPublications = `-- name: LockAreaPublications :exec
 LOCK TABLE area_versions IN SHARE ROW EXCLUSIVE MODE
 `
 
-// Call this in the same transaction before PublishAreaDraft to serialize publications.
 func (q *Queries) LockAreaPublications(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, lockAreaPublications)
 	return err

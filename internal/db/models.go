@@ -67,6 +67,17 @@ type AreaVersion struct {
 	PublishedAt   pgtype.Timestamptz
 }
 
+type Hit struct {
+	ID            int64
+	UserID        int64
+	AreaVersionID int64
+	X             float64
+	Y             float64
+	R             float64
+	IsHit         bool
+	CheckedAt     pgtype.Timestamptz
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    int64
