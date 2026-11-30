@@ -7,6 +7,8 @@ package db
 import (
 	"database/sql/driver"
 	"fmt"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type UserRole string
@@ -50,6 +52,12 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.UserRole), nil
+}
+
+type Session struct {
+	TokenHash []byte
+	UserID    int64
+	ExpiresAt pgtype.Timestamptz
 }
 
 type User struct {
