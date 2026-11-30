@@ -5,16 +5,19 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Handler struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	queries *db.Queries
 }
 
 func New(pool *pgxpool.Pool) *Handler {
 	return &Handler{
-		pool: pool,
+		pool:    pool,
+		queries: db.New(pool),
 	}
 }
 
