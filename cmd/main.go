@@ -3,9 +3,11 @@ package main
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 
 	"github.com/Miwm64/web_lab3/internal/api"
 	"github.com/Miwm64/web_lab3/internal/websocket"
@@ -73,5 +75,29 @@ func migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	if err := goose.SetDialect("postgres"); err != nil {
 		return err
 	}
-	return goose.UpContext(ctx, db, "db/migrations")
+
+	const dir = "db/migrations"
+	raw, set := os.LookupEnv("MIGRATION_TARGET")
+	if !set {
+		return goose.UpContext(ctx, db, dir)
+	}
+
+	target, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || target < 0 {
+		return fmt.Errorf("invalid MIGRATION_TARGET %q: expected a non-negative integer", raw)
+	}
+
+	current, err := goose.GetDBVersionContext(ctx, db)
+	if err != nil {
+		return err
+	}
+
+	switch {
+	case current < target:
+		return goose.UpToContext(ctx, db, dir, target)
+	case current > target:
+		return goose.DownToContext(ctx, db, dir, target)
+	default:
+		return nil
+	}
 }
