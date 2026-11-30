@@ -54,6 +54,19 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 	return string(ns.UserRole), nil
 }
 
+type AreaDraft struct {
+	Revision        int64
+	OffsetX         float64
+	OffsetY         float64
+	RotationRadians float64
+}
+
+type AreaVersion struct {
+	ID            int64
+	DraftRevision int64
+	PublishedAt   pgtype.Timestamptz
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    int64
