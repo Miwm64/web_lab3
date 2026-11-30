@@ -3,7 +3,19 @@ services:
     build: .
     image: web_lab3
     container_name: web_lab3
+    depends_on:
+      - postgres
     ports:
       - "8080:4000"
-#    depends_on:
-#      - postgres
+
+  postgres:
+    image: postgres:latest
+    container_name: web_lab3-postgres
+    env_file: .env # must be written from .env.example
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"
+
+volumes:
+  postgres_data:
