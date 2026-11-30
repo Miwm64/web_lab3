@@ -3,6 +3,7 @@ services:
     build: .
     image: web_lab3
     container_name: web_lab3
+    env_file: .env # must be written from .env.example
     depends_on:
       - postgres
     ports:
