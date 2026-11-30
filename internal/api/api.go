@@ -4,9 +4,24 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+
+	"github.com/Miwm64/web_lab3/internal/db"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func HandleAPI(w http.ResponseWriter, r *http.Request) {
+type Handler struct {
+	pool    *pgxpool.Pool
+	queries *db.Queries
+}
+
+func New(pool *pgxpool.Pool) *Handler {
+	return &Handler{
+		pool:    pool,
+		queries: db.New(pool),
+	}
+}
+
+func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 	// read json
 	body, err := io.ReadAll(r.Body)
 	if err != nil || !json.Valid(body) {
@@ -32,7 +47,7 @@ func HandleAPI(w http.ResponseWriter, r *http.Request) {
 	case MethodPing:
 		responseData = "pong"
 	case MethodCheckHit:
-		responseData, jsonRPCErr = handleCheckHit(req.Params)
+		responseData, jsonRPCErr = p.handleCheckHit(req.Params)
 	default:
 		jsonRPCErr = &JSONRPCError{-32601, "Invalid Method"}
 	}

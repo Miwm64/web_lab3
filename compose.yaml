@@ -1,0 +1,29 @@
+services:
+  web:
+    build: .
+    image: web_lab3
+    container_name: web_lab3
+    env_file: .env # must be written from .env.example
+    depends_on:
+      postgres:
+        condition: service_healthy # wait for postgres to fully load
+    ports:
+      - "8080:4000"
+
+  postgres:
+    image: postgres:latest
+    container_name: web_lab3-postgres
+    env_file: .env # must be written from .env.example
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"
+
+volumes:
+  postgres_data:
