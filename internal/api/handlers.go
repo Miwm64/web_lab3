@@ -2,32 +2,39 @@ package api
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"strings"
+	"time"
+	"uuid"
 
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type credentials struct {
+	Name     string `json:"name"`
+	Password string `json:"password"`
+}
+
 func (p *Handler) handleCreateUser(ctx context.Context, params json.RawMessage) (bool, *JSONRPCError) {
-	var credentials struct {
-		Name     string `json:"name"`
-		Password string `json:"password"`
-	}
-	if err := json.Unmarshal(params, &credentials); err != nil {
+	var creds credentials
+	if err := json.Unmarshal(params, &creds); err != nil {
 		return false, &JSONRPCError{-32602, "Invalid params"}
 	}
 
-	name := strings.TrimSpace(credentials.Name)
+	name := strings.TrimSpace(creds.Name)
 	if name == "" || len(name) > 128 || strings.ContainsRune(name, 0) ||
-		credentials.Password == "" || len(credentials.Password) > 1024 {
+		creds.Password == "" || len(creds.Password) > 1024 {
 		return false, &JSONRPCError{-32602, "Invalid params"}
 	}
 
 	err := p.queries.AddUser(ctx, db.AddUserParams{
 		Name:         name,
-		PasswordHash: hashPassword(credentials.Password),
+		PasswordHash: hashPassword(creds.Password),
 		Role:         db.UserRoleUser,
 	})
 	if err != nil {
@@ -37,6 +44,48 @@ func (p *Handler) handleCreateUser(ctx context.Context, params json.RawMessage) 
 		}
 		return false, &JSONRPCError{-32603, "Internal error"}
 	}
+	return true, nil
+}
+
+func (p *Handler) handleLogin(ctx context.Context, w http.ResponseWriter, params json.RawMessage) (bool, *JSONRPCError) {
+	var creds credentials
+	if err := json.Unmarshal(params, &creds); err != nil {
+		return false, &JSONRPCError{-32602, "Invalid params"}
+	}
+
+	name := strings.TrimSpace(creds.Name)
+	if name == "" || len(name) > 128 || strings.ContainsRune(name, 0) ||
+		creds.Password == "" || len(creds.Password) > 1024 {
+		return false, &JSONRPCError{-32602, "Invalid params"}
+	}
+
+	row, err := p.queries.GetUserForLogin(ctx, name)
+	if err != nil || !verifyPassword(creds.Password, row.PasswordHash) {
+		return false, &JSONRPCError{-32002, "Login failed"}
+	}
+
+	token := uuid.New().String()
+	tokenHash := sha256.Sum256([]byte(token))
+	expiresAt := time.Now().Add(7 * 24 * time.Hour)
+
+	err = p.queries.AddSession(ctx, db.AddSessionParams{
+		TokenHash: tokenHash[:],
+		UserID:    row.ID,
+		ExpiresAt: pgtype.Timestamptz{Time: expiresAt, Valid: true},
+	})
+
+	if err != nil {
+		return false, &JSONRPCError{-32603, "Internal error"}
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session",
+		Value:    token,
+		Path:     "/",
+		Expires:  expiresAt,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
 	return true, nil
 }
 
