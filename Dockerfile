@@ -13,6 +13,7 @@ WORKDIR /app
 
 COPY --from=builder /app/web_lab3 ./web_lab3
 COPY web/ ./web/
+COPY db/migrations/ ./db/migrations/
 
 EXPOSE 8080
 CMD ["/app/web_lab3"]

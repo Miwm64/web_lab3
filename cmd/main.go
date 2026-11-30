@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"log"
 	"net/http"
 	"os"
@@ -11,6 +12,8 @@ import (
 	"github.com/go-chi/chi"
 	"github.com/go-chi/chi/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
 )
 
 func main() {
@@ -53,5 +56,22 @@ func createHandler(ctx context.Context) (*api.Handler, func(), error) {
 		return nil, nil, err
 	}
 
+	if err := migrate(ctx, pool); err != nil {
+		pool.Close()
+		return nil, nil, err
+	}
+
 	return api.New(pool), pool.Close, nil
+}
+
+func migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	db := stdlib.OpenDBFromPool(pool)
+	defer func(db *sql.DB) {
+		_ = db.Close()
+	}(db)
+
+	if err := goose.SetDialect("postgres"); err != nil {
+		return err
+	}
+	return goose.UpContext(ctx, db, "db/migrations")
 }
