@@ -26,7 +26,7 @@ func main() {
 	r.Get("/ws/history", websocket.HandleWebSocket) // jsonrpc notification
 	r.Post("/api", api.HandleAPI)                   // jsonrpc answer
 
-	err := http.ListenAndServe(":8080", r)
+	err := http.ListenAndServe(":4000", r)
 	if err != nil {
 		log.Fatal(err)
 	}
