@@ -1,0 +1,66 @@
+@use "variables" as v;
+
+.users-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px auto;
+    align-items: end;
+    gap: 16px;
+
+    margin-bottom: 24px;
+
+    .button-secondary {
+        min-height: v.$control-height;
+    }
+}
+
+.users-table {
+    td:last-child,
+    th:last-child {
+        text-align: right;
+    }
+}
+
+.user-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.user-role {
+    text-transform: capitalize;
+}
+
+.button-danger {
+    color: v.$error;
+
+    &:hover:not(:disabled) {
+        background: #fef2f2;
+        border-color: v.$error;
+    }
+}
+
+.users-status {
+    margin-bottom: 16px;
+
+    color: #15803d;
+    font-size: 14px;
+}
+
+#users-error {
+    margin-bottom: 16px;
+}
+
+#users-count {
+    margin-top: 16px;
+}
+
+@media (max-width: 600px) {
+    .users-toolbar {
+        grid-template-columns: 1fr auto;
+
+        > .form-field:first-child {
+            grid-column: 1 / -1;
+        }
+    }
+}

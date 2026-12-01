@@ -1,0 +1,67 @@
+package pages
+
+import "github.com/Miwm64/web_lab3/web/views"
+
+templ Register() {
+	@views.Layout("Create account") {
+		<section class="auth-page">
+			<div class="auth-container">
+				<h1>Create account</h1>
+
+				<form id="register-form" method="post">
+					<div class="form-field">
+						<label for="username">Username</label>
+						<input
+							id="username"
+							name="name"
+							type="text"
+							autocomplete="username"
+							maxlength="128"
+							required
+						/>
+					</div>
+
+					<div class="form-field">
+						<label for="password">Password</label>
+						<input
+							id="password"
+							name="password"
+							type="password"
+							autocomplete="new-password"
+							maxlength="1024"
+							required
+						/>
+					</div>
+
+					<div class="form-field">
+						<label for="confirm-password">Confirm password</label>
+						<input
+							id="confirm-password"
+							name="confirmPassword"
+							type="password"
+							autocomplete="new-password"
+							maxlength="1024"
+							required
+						/>
+					</div>
+
+					<p id="register-error" class="form-error" role="alert" hidden></p>
+
+					<button type="submit" class="button">
+						Register
+					</button>
+				</form>
+
+				<p class="auth-link">
+					Already have an account? <a href="/login">Sign in</a>
+				</p>
+
+				<noscript>
+					JavaScript is required to register.
+				</noscript>
+			</div>
+		</section>
+
+		<script type="module" src="/static/js/pages/register.js"></script>
+	}
+}

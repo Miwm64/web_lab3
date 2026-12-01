@@ -1,0 +1,12 @@
+.git/
+.idea/
+build/
+node_modules/
+
+.env
+.env.*
+.DS_Store
+
+**/*_templ.go
+web/static/css/main.css
+**/*.css.map

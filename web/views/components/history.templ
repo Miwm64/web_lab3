@@ -1,0 +1,124 @@
+package components
+
+templ History() {
+	<section class="workspace-section history-section">
+		<div class="section-heading">
+			<h2>History</h2>
+
+			<a
+				class="button-secondary"
+				href="/api/history/export"
+			>
+				Export CSV
+			</a>
+		</div>
+
+		<form id="history-filters" class="history-filters">
+			<div class="form-field">
+				<label for="filter-version">Area version</label>
+				<input
+					id="filter-version"
+					name="areaVersionId"
+					type="number"
+					min="1"
+					step="1"
+					placeholder="All versions"
+				/>
+			</div>
+
+			<div class="form-field">
+				<label for="filter-result">Result</label>
+				<select id="filter-result" name="isHit">
+					<option value="">All results</option>
+					<option value="true">Hit</option>
+					<option value="false">Miss</option>
+				</select>
+			</div>
+
+			<div class="form-field">
+				<label for="filter-from">From</label>
+				<input
+					id="filter-from"
+					name="checkedFrom"
+					type="datetime-local"
+				/>
+			</div>
+
+			<div class="form-field">
+				<label for="filter-until">Until</label>
+				<input
+					id="filter-until"
+					name="checkedUntil"
+					type="datetime-local"
+				/>
+			</div>
+
+			<div class="form-field">
+				<label for="filter-sort">Sort</label>
+				<select id="filter-sort" name="oldestFirst">
+					<option value="false">Newest first</option>
+					<option value="true">Oldest first</option>
+				</select>
+			</div>
+
+			<div class="form-field">
+				<label for="filter-size">Page size</label>
+				<select id="filter-size" name="pageSize">
+					<option value="10">10</option>
+					<option value="25">25</option>
+					<option value="50" selected>50</option>
+					<option value="100">100</option>
+				</select>
+			</div>
+
+			<button type="submit" class="button-secondary">
+				Apply filters
+			</button>
+
+			<button type="reset" class="button-secondary">
+				Reset
+			</button>
+		</form>
+
+		<p id="history-error" class="form-error" role="alert" hidden></p>
+
+		<div class="table-container">
+			<table class="history-table">
+				<thead>
+					<tr>
+						<th>X</th>
+						<th>Y</th>
+						<th>R</th>
+						<th>Result</th>
+						<th>Area version</th>
+						<th>Time</th>
+						<th>Plot</th>
+					</tr>
+				</thead>
+				<tbody id="history-body"></tbody>
+			</table>
+		</div>
+
+		<div class="pagination">
+			<button
+				id="history-prev"
+				type="button"
+				class="button-secondary"
+				disabled
+			>
+				Previous
+			</button>
+
+			<span id="history-page">Page 1</span>
+
+			<button
+				id="history-next"
+				type="button"
+				class="button-secondary"
+				disabled
+			>
+				Next
+			</button>
+		</div>
+	</section>
+}

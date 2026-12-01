@@ -1,0 +1,42 @@
+package components
+
+templ PointForm() {
+	<section class="workspace-section">
+		<h2>Coordinates</h2>
+
+		<form id="point-form">
+			<div class="form-field">
+				<label for="point-x">X</label>
+				<input
+					id="point-x"
+					name="x"
+					type="number"
+					step="any"
+					required
+				/>
+			</div>
+
+            @YInput("y", -2, 2, 0, "")
+
+			<div class="form-field">
+				<label for="point-r">R</label>
+				<input
+					id="point-r"
+					name="r"
+					type="number"
+					step="any"
+					value="2"
+					required
+				/>
+			</div>
+
+			<p id="point-error" class="form-error" role="alert" hidden></p>
+
+			<button type="submit" class="button" disabled>
+				Check point
+			</button>
+
+			<p id="point-result" class="point-result" aria-live="polite"></p>
+		</form>
+	</section>
+}

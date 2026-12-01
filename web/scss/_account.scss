@@ -1,0 +1,37 @@
+@use "variables" as v;
+
+.account-container {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+.account-info {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px 24px;
+
+    margin: 0;
+
+    dt {
+        color: v.$muted;
+    }
+
+    dd {
+        margin: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+}
+
+#account-role {
+    text-transform: capitalize;
+}
+
+#account-logout {
+    min-height: v.$control-height;
+}

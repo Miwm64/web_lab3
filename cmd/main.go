@@ -42,10 +42,6 @@ func run() error {
 	r.Use(middleware.Recoverer)
 	r.Use(http.NewCrossOriginProtection().Handler)
 
-	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, "web/index.html")
-	})
-
 	assets := http.FileServer(http.Dir("web/static"))
 	frontend.RegisterRoutes(r)
 	r.Handle("/static/*", http.StripPrefix("/static/", assets))

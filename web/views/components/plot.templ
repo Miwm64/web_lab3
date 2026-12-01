@@ -1,0 +1,33 @@
+package components
+
+templ Plot(id string) {
+	<section class="workspace-section plot-section">
+		<div class="section-heading">
+			<h2>Plot</h2>
+			<span id="plot-version" class="muted"></span>
+		</div>
+
+		<canvas
+			id={ id }
+			class="geometry-canvas"
+			width="500"
+			height="500"
+			aria-label="Interactive coordinate plot"
+		>
+			Your browser does not support Canvas.
+		</canvas>
+
+		<p id="plot-status" class="muted">
+			Click the plot to check a point.
+		</p>
+
+		<button
+			id="return-active-area"
+			type="button"
+			class="button-secondary"
+			hidden
+		>
+			Return to active area
+		</button>
+	</section>
+}

@@ -1,0 +1,146 @@
+package pages
+
+import (
+	"github.com/Miwm64/web_lab3/web/views"
+	"github.com/Miwm64/web_lab3/web/views/components"
+)
+
+templ Admin() {
+	@views.Layout("Geometry editor") {
+		<section class="workspace">
+			<p id="admin-loading">Loading...</p>
+
+			<div id="admin-workspace" hidden>
+				<div class="workspace-heading">
+					<h1>Geometry editor</h1>
+
+                    <nav class="workspace-navigation">
+                        <a href="/admin/users">Users</a>
+                        <a href="/">Workspace</a>
+                    </nav>
+				</div>
+
+				<div class="admin-versions">
+					<div class="workspace-section">
+						<p class="muted">Latest draft revision</p>
+						<strong id="draft-revision">—</strong>
+					</div>
+
+					<div class="workspace-section">
+						<p class="muted">Published version</p>
+						<strong id="active-version">—</strong>
+					</div>
+				</div>
+
+				<p id="admin-error" class="form-error" role="alert" hidden></p>
+
+				<div class="workspace-grid">
+					<section class="workspace-section">
+						<h2>Transformations</h2>
+
+						<form id="area-editor">
+							<div class="form-field">
+								<label for="offset-x">Offset X</label>
+								<input
+									id="offset-x"
+									name="offsetX"
+									type="number"
+									step="any"
+									required
+								/>
+							</div>
+
+							<div class="form-field">
+								<label for="offset-y">Offset Y</label>
+								<input
+									id="offset-y"
+									name="offsetY"
+									type="number"
+									step="any"
+									required
+								/>
+							</div>
+
+							<div class="form-field">
+								<label for="rotation">Rotation (degrees)</label>
+								<input
+									id="rotation"
+									name="rotation"
+									type="number"
+									step="any"
+									required
+								/>
+							</div>
+
+							<div class="form-field">
+								<label for="preview-radius">Preview R</label>
+								<input
+									id="preview-radius"
+									type="number"
+									step="any"
+									value="2"
+									required
+								/>
+							</div>
+
+							<button
+								id="reset-transformations"
+								type="button"
+								class="button-secondary"
+							>
+								Reset transformations
+							</button>
+
+							<button
+								id="save-draft"
+								type="submit"
+								class="button"
+								disabled
+							>
+								Save draft
+							</button>
+
+							<button
+								id="reload-draft"
+								type="button"
+								class="button-secondary"
+							>
+								Reload draft
+							</button>
+
+							<p id="draft-status" class="muted" aria-live="polite"></p>
+						</form>
+					</section>
+
+					@components.Plot("admin-plot")
+				</div>
+
+				<section class="workspace-section">
+					<div class="publication">
+						<div>
+							<h2>Publication</h2>
+							<p id="publication-status" class="muted">
+								Only saved drafts can be published.
+							</p>
+						</div>
+
+						<button
+							id="publish-draft"
+							type="button"
+							class="button"
+							disabled
+						>
+							Publish
+						</button>
+					</div>
+				</section>
+
+				<p id="connection-status" class="muted">
+					Connecting...
+				</p>
+			</div>
+		</section>
+
+		<script type="module" src="/static/js/pages/admin.js"></script>
+	}
+}

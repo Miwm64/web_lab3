@@ -1,0 +1,268 @@
+@use "variables" as v;
+
+.workspace {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px;
+
+    h2 {
+        font-size: 20px;
+        font-weight: 600;
+    }
+}
+
+.workspace-heading,
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.workspace-heading {
+    margin-bottom: 24px;
+}
+
+.workspace-navigation {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 1.5fr);
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.workspace-section {
+    min-width: 0;
+    padding: 24px;
+
+    border: 1px solid v.$border;
+    border-radius: v.$radius;
+
+    > h2 {
+        margin-bottom: 20px;
+    }
+}
+
+.section-heading {
+    margin-bottom: 20px;
+}
+
+.muted {
+    color: v.$muted;
+    font-size: 13px;
+}
+
+.button-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 8px 12px;
+
+    color: v.$foreground;
+    background: v.$background;
+
+    border: 1px solid v.$border;
+    border-radius: v.$radius;
+
+    font-size: 14px;
+    text-decoration: none;
+
+    &:hover:not(:disabled) {
+        background: #f5f5f5;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.choice-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.choice {
+    position: relative;
+    cursor: pointer;
+
+    input[type="radio"] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+
+        &:checked + span {
+            background: v.$foreground;
+            color: v.$background;
+            border-color: v.$foreground;
+        }
+
+        &:focus-visible + span {
+            outline: 2px solid v.$foreground;
+            outline-offset: 2px;
+        }
+    }
+
+    span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        min-width: 40px;
+        min-height: 40px;
+
+        padding: 8px 12px;
+
+        border: 1px solid v.$border;
+        border-radius: v.$radius;
+    }
+}
+
+.geometry-canvas {
+    display: block;
+
+    width: 100%;
+    max-width: 500px;
+    aspect-ratio: 1;
+    height: auto;
+
+    margin: 0 auto 12px;
+
+    cursor: crosshair;
+}
+
+.plot-section {
+    #return-active-area {
+        margin-top: 12px;
+    }
+}
+
+.point-result {
+    font-size: 14px;
+}
+
+.hit {
+    color: #15803d;
+}
+
+.miss {
+    color: #b91c1c;
+}
+
+.history-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    align-items: end;
+    gap: 12px;
+
+    margin-bottom: 20px;
+
+    select {
+        width: 100%;
+        height: v.$control-height;
+
+        padding: 0 10px;
+
+        color: v.$foreground;
+        background: v.$background;
+
+        border: 1px solid v.$border;
+        border-radius: v.$radius;
+    }
+
+    .button-secondary {
+        min-height: v.$control-height;
+    }
+}
+
+.table-container {
+    overflow-x: auto;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+        padding: 12px 10px;
+
+        text-align: left;
+        white-space: nowrap;
+
+        border-bottom: 1px solid v.$border;
+        font-size: 14px;
+    }
+
+    th {
+        color: v.$muted;
+        font-weight: 500;
+    }
+
+    tbody tr:hover {
+        background: #fafafa;
+    }
+
+    .empty-table {
+        padding: 32px;
+        color: v.$muted;
+        text-align: center;
+    }
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+
+    gap: 12px;
+    margin-top: 20px;
+}
+
+#connection-status {
+    margin-top: 16px;
+    text-align: right;
+}
+
+#workspace-error {
+    margin-bottom: 16px;
+}
+
+#history-error {
+    margin-bottom: 12px;
+}
+
+@media (max-width: 768px) {
+    .workspace {
+        padding: 20px 16px;
+    }
+
+    .workspace-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .workspace-section {
+        padding: 16px;
+    }
+
+    .history-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 420px) {
+    .history-filters {
+        grid-template-columns: 1fr;
+    }
+}

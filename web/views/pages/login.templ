@@ -1,0 +1,55 @@
+package pages
+
+import "github.com/Miwm64/web_lab3/web/views"
+
+templ Login() {
+	@views.Layout("Sign in") {
+		<section class="auth-page">
+			<div class="auth-container">
+				<h1>Sign in</h1>
+
+				<form id="login-form" method="post">
+					<div class="form-field">
+						<label for="username">Username</label>
+						<input
+							id="username"
+							name="name"
+							type="text"
+							autocomplete="username"
+							maxlength="128"
+							required
+						/>
+					</div>
+
+					<div class="form-field">
+						<label for="password">Password</label>
+						<input
+							id="password"
+							name="password"
+							type="password"
+							autocomplete="current-password"
+							maxlength="1024"
+							required
+						/>
+					</div>
+
+					<p id="login-error" class="form-error" role="alert" hidden></p>
+
+					<button type="submit" class="button">
+						Sign in
+					</button>
+				</form>
+
+				<p class="auth-link">
+					No account? <a href="/register">Register</a>
+				</p>
+
+				<noscript>
+					JavaScript is required to sign in.
+				</noscript>
+			</div>
+		</section>
+
+		<script type="module" src="/static/js/pages/login.js"></script>
+	}
+}

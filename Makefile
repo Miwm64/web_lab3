@@ -22,7 +22,7 @@ lint: generate
 fmt:
 	@unformatted="$$(gofmt -l .)" && test -z "$$unformatted"
 
-tidy:
+tidy: generate
 	@go mod tidy
 	@changes="$$(git status --porcelain --untracked-files=all -- go.mod go.sum)" && test -z "$$changes"
 
