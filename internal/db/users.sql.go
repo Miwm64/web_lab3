@@ -41,6 +41,17 @@ func (q *Queries) GetUserForLogin(ctx context.Context, name string) (GetUserForL
 	return i, err
 }
 
+const getUserPasswordHash = `-- name: GetUserPasswordHash :one
+SELECT password_hash FROM users WHERE id = $1
+`
+
+func (q *Queries) GetUserPasswordHash(ctx context.Context, id int64) (string, error) {
+	row := q.db.QueryRow(ctx, getUserPasswordHash, id)
+	var password_hash string
+	err := row.Scan(&password_hash)
+	return password_hash, err
+}
+
 const listUsers = `-- name: ListUsers :many
 SELECT id, name, role FROM users ORDER BY id
 `
@@ -88,15 +99,29 @@ const updatePassword = `-- name: UpdatePassword :execrows
 UPDATE users
 SET password_hash = $1
 WHERE id = $2
+  AND password_hash = $3::text
+  AND EXISTS (
+      SELECT 1 FROM sessions
+      WHERE sessions.user_id = users.id
+        AND token_hash = $4
+        AND expires_at > now()
+  )
 `
 
 type UpdatePasswordParams struct {
 	PasswordHash string
 	ID           int64
+	CurrentHash  string
+	TokenHash    []byte
 }
 
 func (q *Queries) UpdatePassword(ctx context.Context, arg UpdatePasswordParams) (int64, error) {
-	result, err := q.db.Exec(ctx, updatePassword, arg.PasswordHash, arg.ID)
+	result, err := q.db.Exec(ctx, updatePassword,
+		arg.PasswordHash,
+		arg.ID,
+		arg.CurrentHash,
+		arg.TokenHash,
+	)
 	if err != nil {
 		return 0, err
 	}

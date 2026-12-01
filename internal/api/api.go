@@ -58,6 +58,8 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 		responseData, jsonRPCErr = p.handleCheckToken(r)
 	case MethodGetUserInfo:
 		responseData, jsonRPCErr = p.handleGetUserInfo(r)
+	case MethodUpdatePassword:
+		responseData, jsonRPCErr = p.handleUpdatePassword(w, r, req.Params)
 	default:
 		jsonRPCErr = &JSONRPCError{-32601, "Invalid Method"}
 	}

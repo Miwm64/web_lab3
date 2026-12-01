@@ -100,6 +100,11 @@ func (p *Handler) handleLogout(w http.ResponseWriter, r *http.Request) (bool, *J
 		}
 	}
 
+	clearSessionCookie(w)
+	return true, nil
+}
+
+func clearSessionCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookieName,
 		Path:     "/",
@@ -108,7 +113,6 @@ func (p *Handler) handleLogout(w http.ResponseWriter, r *http.Request) (bool, *J
 		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 	})
-	return true, nil
 }
 
 func (p *Handler) userForRequest(r *http.Request) (db.GetUserForSessionRow, error) {
@@ -147,6 +151,68 @@ func (p *Handler) handleGetUserInfo(r *http.Request) (*userInfo, *JSONRPCError) 
 		return nil, &JSONRPCError{-32603, "Internal error"}
 	}
 	return &userInfo{ID: user.ID, Name: user.Name, Role: user.Role}, nil
+}
+
+func (p *Handler) handleUpdatePassword(w http.ResponseWriter, r *http.Request, params json.RawMessage) (bool, *JSONRPCError) {
+	var passwords struct {
+		CurrentPassword string `json:"currentPassword"`
+		NewPassword     string `json:"newPassword"`
+	}
+	if err := json.Unmarshal(params, &passwords); err != nil ||
+		passwords.CurrentPassword == "" || len(passwords.CurrentPassword) > 1024 ||
+		passwords.NewPassword == "" || len(passwords.NewPassword) > 1024 {
+		return false, &JSONRPCError{-32602, "Invalid params"}
+	}
+
+	ctx := r.Context()
+	cookie, err := r.Cookie(sessionCookieName)
+	if err != nil || cookie.Value == "" {
+		return false, &JSONRPCError{-32003, "Authentication required"}
+	}
+	tokenHash := sha256.Sum256([]byte(cookie.Value))
+	user, err := p.queries.GetUserForSession(ctx, tokenHash[:])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, &JSONRPCError{-32003, "Authentication required"}
+	}
+	if err != nil {
+		return false, &JSONRPCError{-32603, "Internal error"}
+	}
+	currentHash, err := p.queries.GetUserPasswordHash(ctx, user.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, &JSONRPCError{-32003, "Authentication required"}
+	}
+	if err != nil {
+		return false, &JSONRPCError{-32603, "Internal error"}
+	}
+	if !verifyPassword(passwords.CurrentPassword, currentHash) {
+		return false, &JSONRPCError{-32004, "Incorrect current password"}
+	}
+	newHash := hashPassword(passwords.NewPassword)
+
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return false, &JSONRPCError{-32603, "Internal error"}
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	queries := p.queries.WithTx(tx)
+	updated, err := queries.UpdatePassword(ctx, db.UpdatePasswordParams{
+		ID: user.ID, PasswordHash: newHash, CurrentHash: currentHash, TokenHash: tokenHash[:],
+	})
+	if err != nil {
+		return false, &JSONRPCError{-32603, "Internal error"}
+	}
+	if updated == 0 {
+		return false, &JSONRPCError{-32003, "Session or password changed"}
+	}
+	if err := queries.RemoveUserSessions(ctx, user.ID); err != nil {
+		return false, &JSONRPCError{-32603, "Internal error"}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, &JSONRPCError{-32603, "Internal error"}
+	}
+
+	clearSessionCookie(w)
+	return true, nil
 }
 
 func (p *Handler) handleCheckHit(params json.RawMessage) (bool, *JSONRPCError) {

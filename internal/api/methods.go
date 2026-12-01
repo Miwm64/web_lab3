@@ -12,13 +12,14 @@ import (
 type Method string
 
 const (
-	MethodPing        Method = "ping"
-	MethodCheckHit    Method = "checkHit"
-	MethodCreateUser  Method = "createUser"
-	MethodLogin       Method = "login"
-	MethodLogout      Method = "logout"
-	MethodCheckToken  Method = "checkToken"
-	MethodGetUserInfo Method = "getUserInfo"
+	MethodPing           Method = "ping"
+	MethodCheckHit       Method = "checkHit"
+	MethodCreateUser     Method = "createUser"
+	MethodLogin          Method = "login"
+	MethodLogout         Method = "logout"
+	MethodCheckToken     Method = "checkToken"
+	MethodGetUserInfo    Method = "getUserInfo"
+	MethodUpdatePassword Method = "updatePassword"
 )
 
 func checkHit(x, y, r float64) bool {

@@ -14,7 +14,17 @@ SELECT id, name, role FROM users ORDER BY id;
 -- name: UpdatePassword :execrows
 UPDATE users
 SET password_hash = sqlc.arg(password_hash)
-WHERE id = sqlc.arg(id);
+WHERE id = sqlc.arg(id)
+  AND password_hash = sqlc.arg(current_hash)::text
+  AND EXISTS (
+      SELECT 1 FROM sessions
+      WHERE sessions.user_id = users.id
+        AND token_hash = sqlc.arg(token_hash)
+        AND expires_at > now()
+  );
+
+-- name: GetUserPasswordHash :one
+SELECT password_hash FROM users WHERE id = $1;
 
 -- name: UpdateUserRole :execrows
 UPDATE users
