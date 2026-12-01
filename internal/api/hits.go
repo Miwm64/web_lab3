@@ -1,10 +1,10 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"math"
-	"net/http"
 	"time"
 
 	"github.com/Miwm64/web_lab3/internal/db"
@@ -61,6 +61,28 @@ type hitResult struct {
 	CheckedAt     time.Time `json:"checkedAt"`
 }
 
+type batchHitResult struct {
+	AreaVersionID int64  `json:"areaVersionId"`
+	Results       []bool `json:"results"`
+}
+
+type historyParams struct {
+	AreaVersionID *int64     `json:"areaVersionId"`
+	IsHit         *bool      `json:"isHit"`
+	CheckedFrom   *time.Time `json:"checkedFrom"`
+	CheckedUntil  *time.Time `json:"checkedUntil"`
+	OldestFirst   bool       `json:"oldestFirst"`
+	PageSize      int32      `json:"pageSize"`
+	PageOffset    int32      `json:"pageOffset"`
+}
+
+type historyResult struct {
+	Hits       []hitResult `json:"hits"`
+	PageSize   int32       `json:"pageSize"`
+	PageOffset int32       `json:"pageOffset"`
+	HasMore    bool        `json:"hasMore"`
+}
+
 func toHitResult(hit db.Hit) hitResult {
 	return hitResult{
 		ID:            hit.ID,
@@ -73,53 +95,20 @@ func toHitResult(hit db.Hit) hitResult {
 	}
 }
 
-func hitInternalError() *jsonrpc.Error {
-	return &jsonrpc.Error{
-		Code:    jsonrpc.CodeInternalError,
-		Message: "Internal error",
-	}
-}
-
-func hitInvalidParams() *jsonrpc.Error {
-	return &jsonrpc.Error{
-		Code:    jsonrpc.CodeInvalidParams,
-		Message: "Invalid params",
-	}
-}
-
-func (p *Handler) requireHitUser(
-	r *http.Request,
-) (int64, *jsonrpc.Error) {
-	user, err := p.userForRequest(r)
-
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, &jsonrpc.Error{
-			Code:    jsonrpc.CodeAuthenticationRequired,
-			Message: "Authentication required",
-		}
-	}
-
-	if err != nil {
-		return 0, hitInternalError()
-	}
-
-	return user.ID, nil
-}
-
-func (p *Handler) activeArea(
-	r *http.Request,
+func (p *Handler) handleLoadActiveArea(
+	ctx context.Context,
 ) (*areaGeometry, *jsonrpc.Error) {
-	area, err := p.queries.GetActiveAreaVersion(r.Context())
+	area, err := p.queries.GetActiveAreaVersion(ctx)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, &jsonrpc.Error{
-			Code:    -32020,
+			Code:    jsonrpc.CodeNoPublishedArea,
 			Message: "No published area",
 		}
 	}
 
 	if err != nil {
-		return nil, hitInternalError()
+		return nil, internalError()
 	}
 
 	return &areaGeometry{
@@ -131,47 +120,30 @@ func (p *Handler) activeArea(
 	}, nil
 }
 
-func (p *Handler) handleLoadActiveArea(
-	r *http.Request,
-) (*areaGeometry, *jsonrpc.Error) {
-	if _, rpcErr := p.requireHitUser(r); rpcErr != nil {
-		return nil, rpcErr
-	}
-
-	return p.activeArea(r)
-}
-
 func (p *Handler) handleLoadAreaVersion(
-	r *http.Request,
+	ctx context.Context,
 	params json.RawMessage,
 ) (*areaGeometry, *jsonrpc.Error) {
-	if _, rpcErr := p.requireHitUser(r); rpcErr != nil {
-		return nil, rpcErr
-	}
-
 	var request struct {
 		ID int64 `json:"id"`
 	}
 
 	if err := json.Unmarshal(params, &request); err != nil ||
 		request.ID <= 0 {
-		return nil, hitInvalidParams()
+		return nil, invalidParams()
 	}
 
-	area, err := p.queries.GetAreaVersion(
-		r.Context(),
-		request.ID,
-	)
+	area, err := p.queries.GetAreaVersion(ctx, request.ID)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, &jsonrpc.Error{
-			Code:    -32021,
+			Code:    jsonrpc.CodeAreaVersionMissing,
 			Message: "Area version not found",
 		}
 	}
 
 	if err != nil {
-		return nil, hitInternalError()
+		return nil, internalError()
 	}
 
 	return &areaGeometry{
@@ -184,26 +156,22 @@ func (p *Handler) handleLoadAreaVersion(
 }
 
 func (p *Handler) handleCheckHit(
-	r *http.Request,
+	ctx context.Context,
+	userID int64,
 	params json.RawMessage,
 ) (*hitResult, *jsonrpc.Error) {
-	userID, rpcErr := p.requireHitUser(r)
-	if rpcErr != nil {
-		return nil, rpcErr
-	}
-
 	var point pointParams
-	if err := json.Unmarshal(params, &point); err != nil ||
-		!point.valid() {
-		return nil, hitInvalidParams()
+
+	if err := json.Unmarshal(params, &point); err != nil || !point.valid() {
+		return nil, invalidParams()
 	}
 
-	area, rpcErr := p.activeArea(r)
+	area, rpcErr := p.handleLoadActiveArea(ctx)
 	if rpcErr != nil {
 		return nil, rpcErr
 	}
 
-	hit, err := p.queries.AddHit(r.Context(), db.AddHitParams{
+	hit, err := p.queries.AddHit(ctx, db.AddHitParams{
 		UserID:        userID,
 		AreaVersionID: area.ID,
 		X:             *point.X,
@@ -213,27 +181,18 @@ func (p *Handler) handleCheckHit(
 	})
 
 	if err != nil {
-		return nil, hitInternalError()
+		return nil, internalError()
 	}
 
 	result := toHitResult(hit)
 	return &result, nil
 }
 
-type batchHitResult struct {
-	AreaVersionID int64  `json:"areaVersionId"`
-	Results       []bool `json:"results"`
-}
-
 func (p *Handler) handleCheckBatchHit(
-	r *http.Request,
+	ctx context.Context,
+	userID int64,
 	params json.RawMessage,
 ) (*batchHitResult, *jsonrpc.Error) {
-	userID, rpcErr := p.requireHitUser(r)
-	if rpcErr != nil {
-		return nil, rpcErr
-	}
-
 	var request struct {
 		Points []pointParams `json:"points"`
 	}
@@ -241,16 +200,16 @@ func (p *Handler) handleCheckBatchHit(
 	if err := json.Unmarshal(params, &request); err != nil ||
 		len(request.Points) == 0 ||
 		len(request.Points) > maxBatchSize {
-		return nil, hitInvalidParams()
+		return nil, invalidParams()
 	}
 
 	for _, point := range request.Points {
 		if !point.valid() {
-			return nil, hitInvalidParams()
+			return nil, invalidParams()
 		}
 	}
 
-	area, rpcErr := p.activeArea(r)
+	area, rpcErr := p.handleLoadActiveArea(ctx)
 	if rpcErr != nil {
 		return nil, rpcErr
 	}
@@ -275,9 +234,9 @@ func (p *Handler) handleCheckBatchHit(
 		}
 	}
 
-	count, err := p.queries.AddHits(r.Context(), rows)
+	count, err := p.queries.AddHits(ctx, rows)
 	if err != nil || count != int64(len(rows)) {
-		return nil, hitInternalError()
+		return nil, internalError()
 	}
 
 	return &batchHitResult{
@@ -286,57 +245,36 @@ func (p *Handler) handleCheckBatchHit(
 	}, nil
 }
 
-type historyParams struct {
-	AreaVersionID *int64     `json:"areaVersionId"`
-	IsHit         *bool      `json:"isHit"`
-	CheckedFrom   *time.Time `json:"checkedFrom"`
-	CheckedUntil  *time.Time `json:"checkedUntil"`
-	OldestFirst   bool       `json:"oldestFirst"`
-	PageSize      int32      `json:"pageSize"`
-	PageOffset    int32      `json:"pageOffset"`
-}
-
-type historyResult struct {
-	Hits       []hitResult `json:"hits"`
-	PageSize   int32       `json:"pageSize"`
-	PageOffset int32       `json:"pageOffset"`
-	HasMore    bool        `json:"hasMore"`
-}
-
 func (p *Handler) handleGetHistory(
-	r *http.Request,
+	ctx context.Context,
+	userID int64,
 	params json.RawMessage,
 ) (*historyResult, *jsonrpc.Error) {
-	userID, rpcErr := p.requireHitUser(r)
-	if rpcErr != nil {
-		return nil, rpcErr
-	}
-
 	request := historyParams{
 		PageSize: defaultPageSize,
 	}
 
 	if len(params) > 0 {
 		if err := json.Unmarshal(params, &request); err != nil {
-			return nil, hitInvalidParams()
+			return nil, invalidParams()
 		}
 	}
 
 	if request.PageSize <= 0 ||
 		request.PageSize > maxPageSize ||
 		request.PageOffset < 0 {
-		return nil, hitInvalidParams()
+		return nil, invalidParams()
 	}
 
 	if request.AreaVersionID != nil &&
 		*request.AreaVersionID <= 0 {
-		return nil, hitInvalidParams()
+		return nil, invalidParams()
 	}
 
 	if request.CheckedFrom != nil &&
 		request.CheckedUntil != nil &&
 		!request.CheckedFrom.Before(*request.CheckedUntil) {
-		return nil, hitInvalidParams()
+		return nil, invalidParams()
 	}
 
 	query := db.ListUserHitsParams{
@@ -374,9 +312,9 @@ func (p *Handler) handleGetHistory(
 		}
 	}
 
-	hits, err := p.queries.ListUserHits(r.Context(), query)
+	hits, err := p.queries.ListUserHits(ctx, query)
 	if err != nil {
-		return nil, hitInternalError()
+		return nil, internalError()
 	}
 
 	hasMore := len(hits) > int(request.PageSize)
@@ -385,6 +323,7 @@ func (p *Handler) handleGetHistory(
 	}
 
 	results := make([]hitResult, len(hits))
+
 	for i, hit := range hits {
 		results[i] = toHitResult(hit)
 	}

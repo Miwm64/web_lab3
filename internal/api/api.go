@@ -1,12 +1,15 @@
 package api
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -22,11 +25,65 @@ func New(pool *pgxpool.Pool) *Handler {
 	}
 }
 
+func (p *Handler) authenticate(r *http.Request) (*userInfo, []byte, *jsonrpc.Error) {
+	cookie, err := r.Cookie(sessionCookieName)
+	if err != nil || cookie.Value == "" {
+		return nil, nil, nil
+	}
+
+	tokenHash := sha256.Sum256([]byte(cookie.Value))
+
+	row, err := p.queries.GetUserForSession(r.Context(), tokenHash[:])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, tokenHash[:], nil
+	}
+	if err != nil {
+		return nil, nil, internalError()
+	}
+
+	user := userInfo(row)
+	return &user, tokenHash[:], nil
+}
+
+func authorize(user *userInfo, access accessLevel) *jsonrpc.Error {
+	if access <= accessOptional {
+		return nil
+	}
+
+	if user == nil {
+		return &jsonrpc.Error{
+			Code:    jsonrpc.CodeAuthenticationRequired,
+			Message: "Authentication required",
+		}
+	}
+
+	if access == accessAdmin &&
+		user.Role != db.UserRoleAdmin &&
+		user.Role != db.UserRoleOwner {
+		return &jsonrpc.Error{
+			Code:    jsonrpc.CodeForbidden,
+			Message: "Administrator role required",
+		}
+	}
+
+	if access == accessOwner && user.Role != db.UserRoleOwner {
+		return &jsonrpc.Error{
+			Code:    jsonrpc.CodeForbidden,
+			Message: "Owner role required",
+		}
+	}
+
+	return nil
+}
+
 func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 	// read json
 	body, err := io.ReadAll(r.Body)
 	if err != nil || !json.Valid(body) {
-		writeError(w, nil, jsonrpc.Error{Code: jsonrpc.CodeParseError, Message: "Parse error"})
+		writeError(w, nil, jsonrpc.Error{
+			Code:    jsonrpc.CodeParseError,
+			Message: "Parse error",
+		})
 		return
 	}
 
@@ -35,92 +92,153 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 	err = json.Unmarshal(body, &req)
 	if err != nil || req.Version != "2.0" || req.Method == nil ||
 		(len(req.Params) > 0 && req.Params[0] != '{' && req.Params[0] != '[') {
-		writeError(w, req.ID, jsonrpc.Error{Code: jsonrpc.CodeInvalidRequest, Message: "Invalid Request"})
+		writeError(w, req.ID, jsonrpc.Error{
+			Code:    jsonrpc.CodeInvalidRequest,
+			Message: "Invalid Request",
+		})
 		return
 	}
 
-	// TODO check csrf, token
+	responseData, rpcErr := p.dispatch(w, r, &req)
 
-	// handle response
-	var responseData any
-	var jsonRPCErr *jsonrpc.Error
-	switch Method(*req.Method) {
-	case MethodPing:
-		responseData = "pong"
-	case MethodCheckHit:
-		responseData, jsonRPCErr = p.handleCheckHit(r, req.Params)
-	case MethodCreateUser:
-		responseData, jsonRPCErr = p.handleCreateUser(r.Context(), req.Params)
-	case MethodLogin:
-		responseData, jsonRPCErr = p.handleLogin(r.Context(), w, req.Params)
-	case MethodLogout:
-		responseData, jsonRPCErr = p.handleLogout(w, r)
-	case MethodCheckToken:
-		responseData, jsonRPCErr = p.handleCheckToken(r)
-	case MethodGetUserInfo:
-		responseData, jsonRPCErr = p.handleGetUserInfo(r)
-	case MethodUpdatePassword:
-		responseData, jsonRPCErr = p.handleUpdatePassword(w, r, req.Params)
-	case MethodListUsers:
-		responseData, jsonRPCErr = p.handleListUsers(r)
-	case MethodUpdateUserRole:
-		responseData, jsonRPCErr = p.handleUpdateUserRole(r, req.Params)
-	case MethodRemoveUser:
-		responseData, jsonRPCErr = p.handleRemoveUser(r, req.Params)
-	case MethodGetAreaDraft:
-		responseData, jsonRPCErr = p.handleGetAreaDraft(r)
-	case MethodSaveAreaDraft:
-		responseData, jsonRPCErr = p.handleSaveAreaDraft(r, req.Params)
-	case MethodPublishAreaDraft:
-		responseData, jsonRPCErr = p.handlePublishAreaDraft(r, req.Params)
-	case MethodLoadActiveArea:
-		responseData, jsonRPCErr = p.handleLoadActiveArea(r)
-	case MethodLoadAreaVersion:
-		responseData, jsonRPCErr = p.handleLoadAreaVersion(r, req.Params)
-	case MethodCheckBatchHit:
-		responseData, jsonRPCErr = p.handleCheckBatchHit(r, req.Params)
-	case MethodGetHistory:
-		responseData, jsonRPCErr = p.handleGetHistory(r, req.Params)
-	default:
-		jsonRPCErr = &jsonrpc.Error{Code: jsonrpc.CodeMethodNotFound, Message: "Invalid Method"}
-	}
-
-	// write back
 	if req.ID == nil {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	if jsonRPCErr != nil {
-		writeJsonRPCError(w, req.ID, *jsonRPCErr)
+
+	if rpcErr != nil {
+		writeJsonRPCError(w, req.ID, *rpcErr)
 		return
 	}
 
 	writeJSONRpcSuccess(w, responseData, &req)
 }
 
+func (p *Handler) dispatch(
+	w http.ResponseWriter,
+	r *http.Request,
+	req *jsonrpc.Request,
+) (any, *jsonrpc.Error) {
+	method := Method(*req.Method)
+	access, exists := methodAccess[method]
+
+	if !exists {
+		return nil, &jsonrpc.Error{
+			Code:    jsonrpc.CodeMethodNotFound,
+			Message: "Invalid Method",
+		}
+	}
+
+	ctx := r.Context()
+
+	var user *userInfo
+	var tokenHash []byte
+
+	if access != accessPublic {
+		var rpcErr *jsonrpc.Error
+
+		user, tokenHash, rpcErr = p.authenticate(r)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+
+		if rpcErr := authorize(user, access); rpcErr != nil {
+			return nil, rpcErr
+		}
+	}
+
+	switch method {
+	case MethodPing:
+		return "pong", nil
+	case MethodCreateUser:
+		return p.handleCreateUser(ctx, req.Params)
+	case MethodLogin:
+		return p.handleLogin(ctx, w, req.Params)
+	case MethodLogout:
+		if cookie, err := r.Cookie(sessionCookieName); err == nil && cookie.Value != "" {
+			hash := sha256.Sum256([]byte(cookie.Value))
+			tokenHash = hash[:]
+		}
+		return p.handleLogout(ctx, w, tokenHash)
+	case MethodCheckToken:
+		return user != nil, nil
+	case MethodGetUserInfo:
+		return user, nil
+	case MethodUpdatePassword:
+		return p.handleUpdatePassword(ctx, w, user.ID, tokenHash, req.Params)
+	case MethodListUsers:
+		return p.handleListUsers(ctx)
+	case MethodUpdateUserRole:
+		return p.handleUpdateUserRole(ctx, *user, req.Params)
+	case MethodRemoveUser:
+		return p.handleRemoveUser(ctx, req.Params)
+	case MethodGetAreaDraft:
+		return p.handleGetAreaDraft(ctx)
+	case MethodSaveAreaDraft:
+		return p.handleSaveAreaDraft(ctx, req.Params)
+	case MethodPublishAreaDraft:
+		return p.handlePublishAreaDraft(ctx, req.Params)
+	case MethodLoadActiveArea:
+		return p.handleLoadActiveArea(ctx)
+	case MethodLoadAreaVersion:
+		return p.handleLoadAreaVersion(ctx, req.Params)
+	case MethodCheckHit:
+		return p.handleCheckHit(ctx, user.ID, req.Params)
+	case MethodCheckBatchHit:
+		return p.handleCheckBatchHit(ctx, user.ID, req.Params)
+	case MethodGetHistory:
+		return p.handleGetHistory(ctx, user.ID, req.Params)
+	default:
+		return nil, &jsonrpc.Error{
+			Code:    jsonrpc.CodeMethodNotFound,
+			Message: "Invalid Method",
+		}
+	}
+}
+
+func internalError() *jsonrpc.Error {
+	return &jsonrpc.Error{
+		Code:    jsonrpc.CodeInternalError,
+		Message: "Internal error",
+	}
+}
+
+func invalidParams() *jsonrpc.Error {
+	return &jsonrpc.Error{
+		Code:    jsonrpc.CodeInvalidParams,
+		Message: "Invalid params",
+	}
+}
+
 func writeError(w http.ResponseWriter, id *int, rpcErr jsonrpc.Error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusBadRequest)
+
 	_ = json.NewEncoder(w).Encode(jsonrpc.ErrorResponse{
-		Version: "2.0", ID: id,
-		Error: rpcErr,
+		Version: "2.0",
+		ID:      id,
+		Error:   rpcErr,
 	})
 }
 
 func writeJsonRPCError(w http.ResponseWriter, id *int, rpcErr jsonrpc.Error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
+
 	_ = json.NewEncoder(w).Encode(jsonrpc.ErrorResponse{
-		Version: "2.0", ID: id,
-		Error: rpcErr,
+		Version: "2.0",
+		ID:      id,
+		Error:   rpcErr,
 	})
 }
 
 func writeJSONRpcSuccess(w http.ResponseWriter, responseData any, req *jsonrpc.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
+
 	_ = json.NewEncoder(w).Encode(jsonrpc.SuccessResponse{
-		Version: "2.0", ID: req.ID,
-		Result: responseData,
+		Version: "2.0",
+		ID:      req.ID,
+		Result:  responseData,
 	})
 }
