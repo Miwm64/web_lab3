@@ -13,6 +13,9 @@ const error = document.getElementById("workspace-error");
 
 const username = document.getElementById("current-username");
 
+const adminLink = document.getElementById("admin-link");
+const accountLink = document.getElementById("account-link");
+
 const plotVersion = document.getElementById("plot-version");
 const plotStatus = document.getElementById("plot-status");
 
@@ -87,8 +90,10 @@ async function loadActiveArea() {
         if (!historicalMode) {
             plot.setArea(null);
             plot.setPoints([]);
+
             plotVersion.textContent = "";
             plotStatus.textContent = err.message;
+
             pointForm.setEnabled(false);
         }
     }
@@ -106,8 +111,10 @@ function displayActiveArea() {
 
     if (!activeArea) {
         plot.setPoints([]);
+
         plotVersion.textContent = "";
         plotStatus.textContent = "No active area available.";
+
         pointForm.setEnabled(false);
         return;
     }
@@ -155,7 +162,7 @@ async function showHistoricalHit(hit) {
     }
 }
 
-pointForm.onSubmit(async (point) => {
+pointForm.onSubmit(async point => {
     const result = await rpc("checkHit", point);
 
     pointForm.saveState(currentUser.id);
@@ -230,7 +237,8 @@ notifications.subscribe("connectionOpened", async () => {
 });
 
 notifications.subscribe("connectionClosed", async () => {
-    connectionStatus.textContent = "Disconnected. Reconnecting...";
+    connectionStatus.textContent =
+        "Disconnected. Reconnecting...";
 
     try {
         const valid = await rpc("checkToken");
@@ -240,13 +248,13 @@ notifications.subscribe("connectionClosed", async () => {
             location.replace("/login");
         }
     } catch {
-        // A temporary network failure does not imply logout.
+        // Allow reconnection after temporary network failures.
     }
 });
 
 document.getElementById("logout").addEventListener(
     "click",
-    async (event) => {
+    async event => {
         const button = event.currentTarget;
 
         button.disabled = true;
@@ -293,7 +301,10 @@ async function initialize() {
         }
 
         username.textContent = currentUser.name;
-        document.getElementById("admin-link").hidden =
+
+        accountLink.hidden = false;
+
+        adminLink.hidden =
             currentUser.role !== "admin" &&
             currentUser.role !== "owner";
 
