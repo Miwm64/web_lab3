@@ -37,7 +37,9 @@ func (h *Hub) Serve(
 	if err != nil {
 		return
 	}
-	defer conn.CloseNow()
+	defer func(conn *websocket.Conn) {
+		_ = conn.CloseNow()
+	}(conn)
 
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
