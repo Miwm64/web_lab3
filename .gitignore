@@ -5,3 +5,8 @@ build/**
 .env
 .env.*
 !.env.example
+
+node_modules/
+*_templ.go
+web/static/css/main.css
+*.css.map
