@@ -1,0 +1,29 @@
+{
+  "name": "web_lab3",
+  "version": "1.0.0",
+  "description": "A multi-user Go web app that checks whether points fall inside a versioned geometric area. It supports interactive and batch checks, persistent history, CSV export, and live updates. Administrators edit and publish areas.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "css:build": "sass --style=compressed --no-source-map web/scss/main.scss web/static/css/main.css",
+    "css:watch": "sass --watch web/scss/main.scss:web/static/css/main.css"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Miwm64/web_lab3.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Miwm64/web_lab3/issues"
+  },
+  "homepage": "https://github.com/Miwm64/web_lab3#readme",
+  "devDependencies": {
+    "sass": "1.108.2"
+  }
+}

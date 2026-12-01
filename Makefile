@@ -1,15 +1,22 @@
-.PHONY: all build test lint fmt tidy clean
+.PHONY: all generate css build test lint fmt tidy clean docker up down
 
 all: build
 
-build:
+generate:
+	@go generate ./web/views/...
+
+css:
+	@npm ci
+	@npm run css:build
+
+build: generate css
 	@go build -o build/web_lab3 ./cmd
 	@echo "Built web_lab3 successfully"
 
-test:
+test: generate
 	@go test -count=1 ./...
 
-lint:
+lint: generate
 	@golangci-lint run
 
 fmt:
@@ -21,3 +28,15 @@ tidy:
 
 clean:
 	@rm -rf build/
+	@rm -rf node_modules/
+	@rm -f web/static/css/main.css
+	@find web/views -name '*_templ.go' -type f -delete
+
+docker:
+	@docker compose build
+
+up:
+	@docker compose up --build
+
+down:
+	@docker compose down
