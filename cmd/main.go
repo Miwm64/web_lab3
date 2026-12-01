@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/Miwm64/web_lab3/internal/api"
+	"github.com/Miwm64/web_lab3/internal/csrf"
 	"github.com/Miwm64/web_lab3/internal/websocket"
 	"github.com/go-chi/chi"
 	"github.com/go-chi/chi/middleware"
@@ -25,6 +26,11 @@ func main() {
 }
 
 func run() error {
+	csrfProtection, err := csrf.New([]byte(os.Getenv("CSRF_SECRET")))
+	if err != nil {
+		return err
+	}
+
 	handler, cleanup, err := createHandler(context.Background())
 	if err != nil {
 		return err
@@ -34,6 +40,7 @@ func run() error {
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
+	r.Use(http.NewCrossOriginProtection().Handler)
 
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, "web/index.html")
@@ -42,8 +49,11 @@ func run() error {
 	assets := http.FileServer(http.Dir("web/static"))
 	r.Handle("/static/*", http.StripPrefix("/static/", assets))
 	r.Get("/ws/history", websocket.HandleWebSocket)
+
+	r.Get("/api/csrf", csrfProtection.HandleToken)
 	r.Get("/api/history/export", handler.HandleCSVExport)
-	r.Post("/api", handler.HandleAPI)
+
+	r.With(csrfProtection.Handler).Post("/api", handler.HandleAPI)
 
 	return http.ListenAndServe(":4000", r)
 }
