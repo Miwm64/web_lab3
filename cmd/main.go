@@ -11,6 +11,7 @@ import (
 
 	"github.com/Miwm64/web_lab3/internal/api"
 	"github.com/Miwm64/web_lab3/internal/csrf"
+	"github.com/Miwm64/web_lab3/internal/frontend"
 	"github.com/go-chi/chi"
 	"github.com/go-chi/chi/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -46,6 +47,7 @@ func run() error {
 	})
 
 	assets := http.FileServer(http.Dir("web/static"))
+	frontend.RegisterRoutes(r)
 	r.Handle("/static/*", http.StripPrefix("/static/", assets))
 	r.Get("/ws", handler.HandleWebSocket)
 

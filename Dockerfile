@@ -6,13 +6,15 @@ RUN go mod download
 
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
+COPY web/ ./web/
+
 RUN CGO_ENABLED=0 go build -o /app/web_lab3 ./cmd
 
 FROM scratch
 WORKDIR /app
 
 COPY --from=builder /app/web_lab3 ./web_lab3
-COPY web/ ./web/
+COPY web/static/ ./web/static/
 COPY db/ ./db/
 
 EXPOSE 8080
