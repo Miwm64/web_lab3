@@ -10,35 +10,143 @@ import (
 )
 
 const addUser = `-- name: AddUser :exec
-INSERT INTO users (name, password_hash) VALUES ($1, $2)
+INSERT INTO users (name, password_hash, role) VALUES ($1, $2, $3)
 `
 
 type AddUserParams struct {
 	Name         string
 	PasswordHash string
+	Role         UserRole
 }
 
 func (q *Queries) AddUser(ctx context.Context, arg AddUserParams) error {
-	_, err := q.db.Exec(ctx, addUser, arg.Name, arg.PasswordHash)
+	_, err := q.db.Exec(ctx, addUser, arg.Name, arg.PasswordHash, arg.Role)
 	return err
 }
 
-const getPasswordHash = `-- name: GetPasswordHash :one
-SELECT password_hash FROM users WHERE name = $1
+const getUserForLogin = `-- name: GetUserForLogin :one
+SELECT id, password_hash, role FROM users WHERE name = $1
 `
 
-func (q *Queries) GetPasswordHash(ctx context.Context, name string) (string, error) {
-	row := q.db.QueryRow(ctx, getPasswordHash, name)
+type GetUserForLoginRow struct {
+	ID           int64
+	PasswordHash string
+	Role         UserRole
+}
+
+func (q *Queries) GetUserForLogin(ctx context.Context, name string) (GetUserForLoginRow, error) {
+	row := q.db.QueryRow(ctx, getUserForLogin, name)
+	var i GetUserForLoginRow
+	err := row.Scan(&i.ID, &i.PasswordHash, &i.Role)
+	return i, err
+}
+
+const getUserPasswordHash = `-- name: GetUserPasswordHash :one
+SELECT password_hash FROM users WHERE id = $1
+`
+
+func (q *Queries) GetUserPasswordHash(ctx context.Context, id int64) (string, error) {
+	row := q.db.QueryRow(ctx, getUserPasswordHash, id)
 	var password_hash string
 	err := row.Scan(&password_hash)
 	return password_hash, err
 }
 
-const removeUser = `-- name: RemoveUser :exec
-DELETE FROM users WHERE name = $1
+const listUsers = `-- name: ListUsers :many
+SELECT id, name, role FROM users ORDER BY id
 `
 
-func (q *Queries) RemoveUser(ctx context.Context, name string) error {
-	_, err := q.db.Exec(ctx, removeUser, name)
-	return err
+type ListUsersRow struct {
+	ID   int64
+	Name string
+	Role UserRole
+}
+
+func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
+	rows, err := q.db.Query(ctx, listUsers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUsersRow
+	for rows.Next() {
+		var i ListUsersRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.Role); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const removeUser = `-- name: RemoveUser :execrows
+DELETE FROM users
+WHERE name = $1 AND role IN ('user', 'admin')
+`
+
+func (q *Queries) RemoveUser(ctx context.Context, name string) (int64, error) {
+	result, err := q.db.Exec(ctx, removeUser, name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updatePassword = `-- name: UpdatePassword :execrows
+UPDATE users
+SET password_hash = $1
+WHERE id = $2
+  AND password_hash = $3::text
+  AND EXISTS (
+      SELECT 1 FROM sessions
+      WHERE sessions.user_id = users.id
+        AND token_hash = $4
+        AND expires_at > now()
+  )
+`
+
+type UpdatePasswordParams struct {
+	PasswordHash string
+	ID           int64
+	CurrentHash  string
+	TokenHash    []byte
+}
+
+func (q *Queries) UpdatePassword(ctx context.Context, arg UpdatePasswordParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updatePassword,
+		arg.PasswordHash,
+		arg.ID,
+		arg.CurrentHash,
+		arg.TokenHash,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateUserRole = `-- name: UpdateUserRole :execrows
+UPDATE users
+SET role = $1::user_role
+WHERE id = $2
+  AND (role, $1::user_role) IN (
+      ('user', 'admin'),
+      ('admin', 'user')
+  )
+`
+
+type UpdateUserRoleParams struct {
+	NewRole UserRole
+	ID      int64
+}
+
+func (q *Queries) UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateUserRole, arg.NewRole, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
