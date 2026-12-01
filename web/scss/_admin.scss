@@ -1,0 +1,69 @@
+@use "variables" as v;
+
+.admin-versions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+
+    margin-bottom: 24px;
+
+    strong {
+        display: block;
+
+        margin-top: 8px;
+
+        font-size: 24px;
+        font-weight: 600;
+    }
+}
+
+.publication {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+    gap: 20px;
+
+    h2 {
+        margin-bottom: 6px;
+    }
+
+    .button {
+        min-width: 120px;
+    }
+}
+
+.draft-warning {
+    color: #a16207;
+}
+
+#admin-error {
+    margin-bottom: 16px;
+}
+
+#admin-plot {
+    cursor: default;
+}
+
+#draft-status {
+    min-height: 20px;
+}
+
+@media (max-width: 768px) {
+    .admin-versions {
+        gap: 12px;
+    }
+}
+
+@media (max-width: 420px) {
+    .admin-versions {
+        grid-template-columns: 1fr;
+    }
+
+    .publication {
+        .button {
+            width: 100%;
+        }
+    }
+}

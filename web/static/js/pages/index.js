@@ -293,6 +293,9 @@ async function initialize() {
         }
 
         username.textContent = currentUser.name;
+        document.getElementById("admin-link").hidden =
+            currentUser.role !== "admin" &&
+            currentUser.role !== "owner";
 
         pointForm.restoreState(currentUser.id);
 
