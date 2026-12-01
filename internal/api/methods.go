@@ -20,6 +20,9 @@ const (
 	MethodCheckToken     Method = "checkToken"
 	MethodGetUserInfo    Method = "getUserInfo"
 	MethodUpdatePassword Method = "updatePassword"
+	MethodListUsers      Method = "listUsers"
+	MethodUpdateUserRole Method = "updateUserRole"
+	MethodRemoveUser     Method = "removeUser"
 )
 
 func checkHit(x, y, r float64) bool {

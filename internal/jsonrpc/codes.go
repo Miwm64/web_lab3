@@ -10,4 +10,5 @@ const (
 	CodeLoginFailed            = -32002
 	CodeAuthenticationRequired = -32003
 	CodeIncorrectPassword      = -32004
+	CodeForbidden              = -32005
 )

@@ -61,6 +61,12 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 		responseData, jsonRPCErr = p.handleGetUserInfo(r)
 	case MethodUpdatePassword:
 		responseData, jsonRPCErr = p.handleUpdatePassword(w, r, req.Params)
+	case MethodListUsers:
+		responseData, jsonRPCErr = p.handleListUsers(r)
+	case MethodUpdateUserRole:
+		responseData, jsonRPCErr = p.handleUpdateUserRole(r, req.Params)
+	case MethodRemoveUser:
+		responseData, jsonRPCErr = p.handleRemoveUser(r, req.Params)
 	default:
 		jsonRPCErr = &jsonrpc.Error{Code: jsonrpc.CodeMethodNotFound, Message: "Invalid Method"}
 	}
