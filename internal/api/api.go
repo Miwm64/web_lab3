@@ -48,7 +48,7 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 	case MethodPing:
 		responseData = "pong"
 	case MethodCheckHit:
-		responseData, jsonRPCErr = p.handleCheckHit(r.Context(), req.Params)
+		responseData, jsonRPCErr = p.handleCheckHit(r, req.Params)
 	case MethodCreateUser:
 		responseData, jsonRPCErr = p.handleCreateUser(r.Context(), req.Params)
 	case MethodLogin:
@@ -73,6 +73,14 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 		responseData, jsonRPCErr = p.handleSaveAreaDraft(r, req.Params)
 	case MethodPublishAreaDraft:
 		responseData, jsonRPCErr = p.handlePublishAreaDraft(r, req.Params)
+	case MethodLoadActiveArea:
+		responseData, jsonRPCErr = p.handleLoadActiveArea(r)
+	case MethodLoadAreaVersion:
+		responseData, jsonRPCErr = p.handleLoadAreaVersion(r, req.Params)
+	case MethodCheckBatchHit:
+		responseData, jsonRPCErr = p.handleCheckBatchHit(r, req.Params)
+	case MethodGetHistory:
+		responseData, jsonRPCErr = p.handleGetHistory(r, req.Params)
 	default:
 		jsonRPCErr = &jsonrpc.Error{Code: jsonrpc.CodeMethodNotFound, Message: "Invalid Method"}
 	}

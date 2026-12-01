@@ -26,6 +26,10 @@ const (
 	MethodGetAreaDraft     Method = "getAreaDraft"
 	MethodSaveAreaDraft    Method = "saveAreaDraft"
 	MethodPublishAreaDraft Method = "publishAreaDraft"
+	MethodLoadActiveArea   Method = "loadActiveArea"
+	MethodLoadAreaVersion  Method = "loadAreaVersion"
+	MethodCheckBatchHit    Method = "checkBatchHit"
+	MethodGetHistory       Method = "getHistory"
 )
 
 func checkHit(x, y, r float64) bool {
