@@ -9,6 +9,7 @@ import (
 
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
+	"github.com/Miwm64/web_lab3/internal/websocket"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -16,16 +17,20 @@ import (
 type Handler struct {
 	pool    *pgxpool.Pool
 	queries *db.Queries
+	hub     *websocket.Hub
 }
 
 func New(pool *pgxpool.Pool) *Handler {
 	return &Handler{
 		pool:    pool,
 		queries: db.New(pool),
+		hub:     websocket.NewHub(),
 	}
 }
 
-func (p *Handler) authenticate(r *http.Request) (*userInfo, []byte, *jsonrpc.Error) {
+func (p *Handler) authenticate(
+	r *http.Request,
+) (*userInfo, []byte, *jsonrpc.Error) {
 	cookie, err := r.Cookie(sessionCookieName)
 	if err != nil || cookie.Value == "" {
 		return nil, nil, nil
@@ -77,7 +82,6 @@ func authorize(user *userInfo, access accessLevel) *jsonrpc.Error {
 }
 
 func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
-	// read json
 	body, err := io.ReadAll(r.Body)
 	if err != nil || !json.Valid(body) {
 		writeError(w, nil, jsonrpc.Error{
@@ -87,7 +91,6 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// parse into request
 	var req jsonrpc.Request
 	err = json.Unmarshal(body, &req)
 	if err != nil || req.Version != "2.0" || req.Method == nil ||

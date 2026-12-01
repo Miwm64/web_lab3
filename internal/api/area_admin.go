@@ -8,6 +8,7 @@ import (
 
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
+	"github.com/Miwm64/web_lab3/internal/websocket"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -75,6 +76,15 @@ func (p *Handler) handleSaveAreaDraft(
 		return areaDraft{}, internalError()
 	}
 
+	p.hub.NotifyAdmins(
+		jsonrpc.NewNotification(
+			websocket.DraftChanged,
+			map[string]int64{
+				"revision": draft.Revision,
+			},
+		),
+	)
+
 	return areaDraft(draft), nil
 }
 
@@ -115,6 +125,15 @@ func (p *Handler) handlePublishAreaDraft(
 	if err != nil {
 		return publishedArea{}, internalError()
 	}
+
+	p.hub.NotifyAll(
+		jsonrpc.NewNotification(
+			websocket.ActiveAreaChanged,
+			map[string]int64{
+				"versionId": version.ID,
+			},
+		),
+	)
 
 	return publishedArea{
 		ID:              version.ID,

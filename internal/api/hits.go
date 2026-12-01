@@ -9,6 +9,7 @@ import (
 
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
+	"github.com/Miwm64/web_lab3/internal/websocket"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -184,6 +185,11 @@ func (p *Handler) handleCheckHit(
 		return nil, internalError()
 	}
 
+	p.hub.NotifyUser(
+		userID,
+		jsonrpc.NewNotification(websocket.HistoryChanged, nil),
+	)
+
 	result := toHitResult(hit)
 	return &result, nil
 }
@@ -238,6 +244,11 @@ func (p *Handler) handleCheckBatchHit(
 	if err != nil || count != int64(len(rows)) {
 		return nil, internalError()
 	}
+
+	p.hub.NotifyUser(
+		userID,
+		jsonrpc.NewNotification(websocket.HistoryChanged, nil),
+	)
 
 	return &batchHitResult{
 		AreaVersionID: area.ID,
