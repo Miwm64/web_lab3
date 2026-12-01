@@ -111,14 +111,18 @@ func (p *Handler) handleLogout(w http.ResponseWriter, r *http.Request) (bool, *J
 	return true, nil
 }
 
-func (p *Handler) handleCheckToken(r *http.Request) (bool, *JSONRPCError) {
+func (p *Handler) userForRequest(r *http.Request) (db.GetUserForSessionRow, error) {
 	cookie, err := r.Cookie(sessionCookieName)
 	if err != nil || cookie.Value == "" {
-		return false, nil
+		return db.GetUserForSessionRow{}, pgx.ErrNoRows
 	}
 
 	tokenHash := sha256.Sum256([]byte(cookie.Value))
-	_, err = p.queries.GetUserForSession(r.Context(), tokenHash[:])
+	return p.queries.GetUserForSession(r.Context(), tokenHash[:])
+}
+
+func (p *Handler) handleCheckToken(r *http.Request) (bool, *JSONRPCError) {
+	_, err := p.userForRequest(r)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -126,6 +130,23 @@ func (p *Handler) handleCheckToken(r *http.Request) (bool, *JSONRPCError) {
 		return false, &JSONRPCError{-32603, "Internal error"}
 	}
 	return true, nil
+}
+
+type userInfo struct {
+	ID   int64       `json:"id"`
+	Name string      `json:"name"`
+	Role db.UserRole `json:"role"`
+}
+
+func (p *Handler) handleGetUserInfo(r *http.Request) (*userInfo, *JSONRPCError) {
+	user, err := p.userForRequest(r)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, &JSONRPCError{-32603, "Internal error"}
+	}
+	return &userInfo{ID: user.ID, Name: user.Name, Role: user.Role}, nil
 }
 
 func (p *Handler) handleCheckHit(params json.RawMessage) (bool, *JSONRPCError) {

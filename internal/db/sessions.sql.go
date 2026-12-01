@@ -27,7 +27,7 @@ func (q *Queries) AddSession(ctx context.Context, arg AddSessionParams) error {
 }
 
 const getUserForSession = `-- name: GetUserForSession :one
-SELECT users.id, users.role
+SELECT users.id, users.name, users.role
 FROM sessions
 JOIN users ON users.id = sessions.user_id
 WHERE sessions.token_hash = $1 AND sessions.expires_at > now()
@@ -35,13 +35,14 @@ WHERE sessions.token_hash = $1 AND sessions.expires_at > now()
 
 type GetUserForSessionRow struct {
 	ID   int64
+	Name string
 	Role UserRole
 }
 
 func (q *Queries) GetUserForSession(ctx context.Context, tokenHash []byte) (GetUserForSessionRow, error) {
 	row := q.db.QueryRow(ctx, getUserForSession, tokenHash)
 	var i GetUserForSessionRow
-	err := row.Scan(&i.ID, &i.Role)
+	err := row.Scan(&i.ID, &i.Name, &i.Role)
 	return i, err
 }
 
