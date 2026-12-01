@@ -42,6 +42,7 @@ func run() error {
 	assets := http.FileServer(http.Dir("web/static"))
 	r.Handle("/static/*", http.StripPrefix("/static/", assets))
 	r.Get("/ws/history", websocket.HandleWebSocket)
+	r.Get("/api/history/export", handler.HandleCSVExport)
 	r.Post("/api", handler.HandleAPI)
 
 	return http.ListenAndServe(":4000", r)
