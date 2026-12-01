@@ -1,0 +1,67 @@
+@use "variables" as v;
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: v.$spacing;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    label {
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    input {
+        width: 100%;
+        height: v.$control-height;
+        padding: 0 12px;
+
+        color: v.$foreground;
+        background: v.$background;
+
+        border: 1px solid v.$border;
+        border-radius: v.$radius;
+
+        &:focus {
+            outline: 1px solid v.$foreground;
+            border-color: v.$foreground;
+        }
+    }
+}
+
+.button {
+    min-height: v.$control-height;
+    padding: 10px 16px;
+
+    color: v.$background;
+    background: v.$foreground;
+
+    border: 1px solid v.$foreground;
+    border-radius: v.$radius;
+
+    font-weight: 500;
+
+    &:hover:not(:disabled) {
+        background: #333333;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    &:focus-visible {
+        outline: 2px solid v.$foreground;
+        outline-offset: 3px;
+    }
+}
+
+.form-error {
+    color: v.$error;
+    font-size: 14px;
+}

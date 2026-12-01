@@ -1,16 +1,19 @@
 package views
 
 templ Index() {
-	<!DOCTYPE html>
-	<html lang="en">
-		<head>
-			<meta charset="UTF-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-			<title>Web Lab 3</title>
-			<link rel="stylesheet" href="/static/css/main.css"/>
-		</head>
-		<body>
-			<h1>Hello, World!</h1>
-		</body>
-	</html>
+	@Layout("Workspace") {
+		<section class="auth-page">
+			<div class="auth-container">
+				<p id="workspace-status">Loading...</p>
+				<div id="workspace" hidden>
+					<h1>Workspace</h1>
+					<p>
+						Signed in as <strong id="current-username"></strong>
+					</p>
+				</div>
+			</div>
+		</section>
+
+		<script type="module" src="/static/js/pages/index.js"></script>
+	}
 }
