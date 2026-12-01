@@ -1,16 +1,49 @@
 package views
 
+import "github.com/Miwm64/web_lab3/web/views/components"
+
 templ Index() {
-	@Layout("Workspace") {
-		<section class="auth-page">
-			<div class="auth-container">
-				<p id="workspace-status">Loading...</p>
-				<div id="workspace" hidden>
-					<h1>Workspace</h1>
-					<p>
-						Signed in as <strong id="current-username"></strong>
-					</p>
+	@Layout("Point checking") {
+		<section class="workspace">
+			<p id="workspace-status">Loading...</p>
+
+			<div id="workspace" hidden>
+				<div class="workspace-heading">
+					<h1>Point checking</h1>
+
+					<nav class="workspace-navigation">
+						<span id="current-username"></span>
+
+						<a id="admin-link" href="/admin" hidden>
+							Administration
+						</a>
+
+						<a id="account-link" href="/account" hidden>
+							Account
+						</a>
+
+						<button
+							id="logout"
+							type="button"
+							class="button-secondary"
+						>
+							Sign out
+						</button>
+					</nav>
 				</div>
+
+				<p id="workspace-error" class="form-error" role="alert" hidden></p>
+
+				<div class="workspace-grid">
+					@components.PointForm()
+					@components.Plot("geometry-plot")
+				</div>
+
+				@components.History()
+
+				<p id="connection-status" class="muted">
+					Connecting...
+				</p>
 			</div>
 		</section>
 
