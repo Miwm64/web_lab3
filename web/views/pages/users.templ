@@ -1,0 +1,76 @@
+package pages
+
+import "github.com/Miwm64/web_lab3/web/views"
+
+templ Users() {
+	@views.Layout("User administration") {
+		<section class="workspace">
+			<p id="users-loading">Loading...</p>
+
+			<div id="users-workspace" hidden>
+				<div class="workspace-heading">
+					<h1>User administration</h1>
+
+					<nav class="workspace-navigation">
+						<a href="/admin">Geometry editor</a>
+						<a href="/">Workspace</a>
+					</nav>
+				</div>
+
+				<section class="workspace-section">
+					<div class="users-toolbar">
+						<div class="form-field">
+							<label for="users-search">Search</label>
+							<input
+								id="users-search"
+								type="search"
+								placeholder="Username or ID"
+								autocomplete="off"
+							/>
+						</div>
+
+						<div class="form-field">
+							<label for="users-role">Role</label>
+							<select id="users-role">
+								<option value="">All roles</option>
+								<option value="user">User</option>
+								<option value="admin">Admin</option>
+								<option value="owner">Owner</option>
+							</select>
+						</div>
+
+						<button
+							id="refresh-users"
+							type="button"
+							class="button-secondary"
+						>
+							Refresh
+						</button>
+					</div>
+
+					<p id="users-error" class="form-error" role="alert" hidden></p>
+					<p id="users-status" class="users-status" aria-live="polite" hidden></p>
+
+					<div class="table-container">
+						<table class="history-table users-table">
+							<thead>
+								<tr>
+									<th>ID</th>
+									<th>Username</th>
+									<th>Role</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+
+							<tbody id="users-body"></tbody>
+						</table>
+					</div>
+
+					<p id="users-count" class="muted"></p>
+				</section>
+			</div>
+		</section>
+
+		<script type="module" src="/static/js/pages/users.js"></script>
+	}
+}

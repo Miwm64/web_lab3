@@ -12,4 +12,5 @@ func RegisterRoutes(r chi.Router) {
 	r.Get("/login", templ.Handler(pages.Login()).ServeHTTP)
 	r.Get("/register", templ.Handler(pages.Register()).ServeHTTP)
 	r.Get("/admin", templ.Handler(pages.Admin()).ServeHTTP)
+	r.Get("/admin/users", templ.Handler(pages.Users()).ServeHTTP)
 }
