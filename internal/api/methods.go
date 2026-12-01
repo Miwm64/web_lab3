@@ -12,17 +12,20 @@ import (
 type Method string
 
 const (
-	MethodPing           Method = "ping"
-	MethodCheckHit       Method = "checkHit"
-	MethodCreateUser     Method = "createUser"
-	MethodLogin          Method = "login"
-	MethodLogout         Method = "logout"
-	MethodCheckToken     Method = "checkToken"
-	MethodGetUserInfo    Method = "getUserInfo"
-	MethodUpdatePassword Method = "updatePassword"
-	MethodListUsers      Method = "listUsers"
-	MethodUpdateUserRole Method = "updateUserRole"
-	MethodRemoveUser     Method = "removeUser"
+	MethodPing             Method = "ping"
+	MethodCheckHit         Method = "checkHit"
+	MethodCreateUser       Method = "createUser"
+	MethodLogin            Method = "login"
+	MethodLogout           Method = "logout"
+	MethodCheckToken       Method = "checkToken"
+	MethodGetUserInfo      Method = "getUserInfo"
+	MethodUpdatePassword   Method = "updatePassword"
+	MethodListUsers        Method = "listUsers"
+	MethodUpdateUserRole   Method = "updateUserRole"
+	MethodRemoveUser       Method = "removeUser"
+	MethodGetAreaDraft     Method = "getAreaDraft"
+	MethodSaveAreaDraft    Method = "saveAreaDraft"
+	MethodPublishAreaDraft Method = "publishAreaDraft"
 )
 
 func checkHit(x, y, r float64) bool {

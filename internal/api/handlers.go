@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -216,7 +217,7 @@ func (p *Handler) handleUpdatePassword(w http.ResponseWriter, r *http.Request, p
 	return true, nil
 }
 
-func (p *Handler) handleCheckHit(params json.RawMessage) (bool, *jsonrpc.Error) {
+func (p *Handler) handleCheckHit(ctx context.Context, params json.RawMessage) (bool, *jsonrpc.Error) {
 	var point struct {
 		X *float64 `json:"x"`
 		Y *float64 `json:"y"`
@@ -226,5 +227,12 @@ func (p *Handler) handleCheckHit(params json.RawMessage) (bool, *jsonrpc.Error) 
 		point.X == nil || point.Y == nil || point.R == nil || *point.R <= 0 {
 		return false, &jsonrpc.Error{Code: jsonrpc.CodeInvalidParams, Message: "Invalid params"}
 	}
-	return checkHit(*point.X, *point.Y, *point.R), nil
+	area, err := p.queries.GetActiveAreaVersion(ctx)
+	if err != nil {
+		return false, &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "Internal error"}
+	}
+	// Undo the published translation and rotation to check in local coordinates.
+	x, y := *point.X-area.OffsetX, *point.Y-area.OffsetY
+	sin, cos := math.Sincos(area.RotationRadians)
+	return checkHit(cos*x+sin*y, cos*y-sin*x, *point.R), nil
 }

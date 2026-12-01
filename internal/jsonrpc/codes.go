@@ -11,4 +11,5 @@ const (
 	CodeAuthenticationRequired = -32003
 	CodeIncorrectPassword      = -32004
 	CodeForbidden              = -32005
+	CodeStaleAreaDraft         = -32006
 )
