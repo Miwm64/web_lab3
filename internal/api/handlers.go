@@ -11,9 +11,12 @@ import (
 	"uuid"
 
 	"github.com/Miwm64/web_lab3/internal/db"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const sessionCookieName = "session"
 
 type credentials struct {
 	Name     string `json:"name"`
@@ -78,7 +81,7 @@ func (p *Handler) handleLogin(ctx context.Context, w http.ResponseWriter, params
 		return false, &JSONRPCError{-32603, "Internal error"}
 	}
 	http.SetCookie(w, &http.Cookie{
-		Name:     "session",
+		Name:     sessionCookieName,
 		Value:    token,
 		Path:     "/",
 		Expires:  expiresAt,
@@ -86,6 +89,42 @@ func (p *Handler) handleLogin(ctx context.Context, w http.ResponseWriter, params
 		Secure:   true,
 		SameSite: http.SameSiteLaxMode,
 	})
+	return true, nil
+}
+
+func (p *Handler) handleLogout(w http.ResponseWriter, r *http.Request) (bool, *JSONRPCError) {
+	if cookie, err := r.Cookie(sessionCookieName); err == nil && cookie.Value != "" {
+		tokenHash := sha256.Sum256([]byte(cookie.Value))
+		if err := p.queries.RemoveSession(r.Context(), tokenHash[:]); err != nil {
+			return false, &JSONRPCError{-32603, "Internal error"}
+		}
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookieName,
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
+	return true, nil
+}
+
+func (p *Handler) handleCheckToken(r *http.Request) (bool, *JSONRPCError) {
+	cookie, err := r.Cookie(sessionCookieName)
+	if err != nil || cookie.Value == "" {
+		return false, nil
+	}
+
+	tokenHash := sha256.Sum256([]byte(cookie.Value))
+	_, err = p.queries.GetUserForSession(r.Context(), tokenHash[:])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, &JSONRPCError{-32603, "Internal error"}
+	}
 	return true, nil
 }
 

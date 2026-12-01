@@ -16,6 +16,8 @@ const (
 	MethodCheckHit   Method = "checkHit"
 	MethodCreateUser Method = "createUser"
 	MethodLogin      Method = "login"
+	MethodLogout     Method = "logout"
+	MethodCheckToken Method = "checkToken"
 )
 
 func checkHit(x, y, r float64) bool {
