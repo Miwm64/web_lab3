@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/Miwm64/web_lab3/internal/db"
+	"github.com/Miwm64/web_lab3/internal/jsonrpc"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -25,16 +26,16 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 	// read json
 	body, err := io.ReadAll(r.Body)
 	if err != nil || !json.Valid(body) {
-		writeError(w, nil, JSONRPCError{-32700, "Parse error"})
+		writeError(w, nil, jsonrpc.Error{Code: jsonrpc.CodeParseError, Message: "Parse error"})
 		return
 	}
 
 	// parse into request
-	var req JsonRPCRequest
+	var req jsonrpc.Request
 	err = json.Unmarshal(body, &req)
 	if err != nil || req.Version != "2.0" || req.Method == nil ||
 		(len(req.Params) > 0 && req.Params[0] != '{' && req.Params[0] != '[') {
-		writeError(w, req.ID, JSONRPCError{-32600, "Invalid Request"})
+		writeError(w, req.ID, jsonrpc.Error{Code: jsonrpc.CodeInvalidRequest, Message: "Invalid Request"})
 		return
 	}
 
@@ -42,8 +43,8 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 
 	// handle response
 	var responseData any
-	var jsonRPCErr *JSONRPCError
-	switch *req.Method {
+	var jsonRPCErr *jsonrpc.Error
+	switch Method(*req.Method) {
 	case MethodPing:
 		responseData = "pong"
 	case MethodCheckHit:
@@ -61,7 +62,7 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 	case MethodUpdatePassword:
 		responseData, jsonRPCErr = p.handleUpdatePassword(w, r, req.Params)
 	default:
-		jsonRPCErr = &JSONRPCError{-32601, "Invalid Method"}
+		jsonRPCErr = &jsonrpc.Error{Code: jsonrpc.CodeMethodNotFound, Message: "Invalid Method"}
 	}
 
 	// write back
@@ -77,29 +78,29 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 	writeJSONRpcSuccess(w, responseData, &req)
 }
 
-func writeError(w http.ResponseWriter, id *int, rpcErr JSONRPCError) {
+func writeError(w http.ResponseWriter, id *int, rpcErr jsonrpc.Error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusBadRequest)
-	_ = json.NewEncoder(w).Encode(JsonRPCErrorResponse{
-		JsonRPCResponse: JsonRPCResponse{Version: "2.0", ID: id},
-		JSONRPCError:    rpcErr,
+	_ = json.NewEncoder(w).Encode(jsonrpc.ErrorResponse{
+		Version: "2.0", ID: id,
+		Error: rpcErr,
 	})
 }
 
-func writeJsonRPCError(w http.ResponseWriter, id *int, rpcErr JSONRPCError) {
+func writeJsonRPCError(w http.ResponseWriter, id *int, rpcErr jsonrpc.Error) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(JsonRPCErrorResponse{
-		JsonRPCResponse: JsonRPCResponse{Version: "2.0", ID: id},
-		JSONRPCError:    rpcErr,
+	_ = json.NewEncoder(w).Encode(jsonrpc.ErrorResponse{
+		Version: "2.0", ID: id,
+		Error: rpcErr,
 	})
 }
 
-func writeJSONRpcSuccess(w http.ResponseWriter, responseData any, req *JsonRPCRequest) {
+func writeJSONRpcSuccess(w http.ResponseWriter, responseData any, req *jsonrpc.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(JsonRPCSuccessResponse{
-		JsonRPCResponse: JsonRPCResponse{Version: "2.0", ID: req.ID},
-		Result:          responseData,
+	_ = json.NewEncoder(w).Encode(jsonrpc.SuccessResponse{
+		Version: "2.0", ID: req.ID,
+		Result: responseData,
 	})
 }

@@ -1,10 +1,10 @@
-package api
+package jsonrpc
 
 import "encoding/json"
 
-type JsonRPCRequest struct {
+type Request struct {
 	Version string          `json:"jsonrpc"`
-	Method  *Method         `json:"method"`
+	Method  *string         `json:"method"`
 	Params  json.RawMessage `json:"params"`
 	ID      *int            `json:"id"`
 }
