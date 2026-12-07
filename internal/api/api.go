@@ -3,17 +3,20 @@ package api
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 
 	"github.com/Miwm64/web_lab3/internal/auth"
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
+	"github.com/Miwm64/web_lab3/internal/service"
 	"github.com/Miwm64/web_lab3/internal/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Handler struct {
+	areas   *service.Areas
 	pool    *pgxpool.Pool
 	queries *db.Queries
 	hub     *websocket.Hub
@@ -21,6 +24,7 @@ type Handler struct {
 
 func New(pool *pgxpool.Pool) *Handler {
 	return &Handler{
+		areas:   service.NewAreas(pool),
 		pool:    pool,
 		queries: db.New(pool),
 		hub:     websocket.NewHub(),
@@ -186,6 +190,26 @@ func (p *Handler) dispatch(
 			Message: "Invalid Method",
 		}
 	}
+}
+
+func rpcError(err error) *jsonrpc.Error {
+	if err == nil {
+		return nil
+	}
+	var code int
+	switch {
+	case errors.Is(err, service.ErrInvalidParams), errors.Is(err, service.ErrUnknownDraft):
+		code = jsonrpc.CodeInvalidParams
+	case errors.Is(err, service.ErrNoPublishedArea):
+		code = jsonrpc.CodeNoPublishedArea
+	case errors.Is(err, service.ErrAreaVersionMissing):
+		code = jsonrpc.CodeAreaVersionMissing
+	case errors.Is(err, service.ErrStaleDraft):
+		code = jsonrpc.CodeStaleAreaDraft
+	default:
+		return internalError()
+	}
+	return &jsonrpc.Error{Code: code, Message: err.Error()}
 }
 
 func internalError() *jsonrpc.Error {

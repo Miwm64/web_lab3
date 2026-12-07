@@ -3,14 +3,14 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"errors"
+
 	"math"
 	"time"
 
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
 	"github.com/Miwm64/web_lab3/internal/websocket"
-	"github.com/jackc/pgx/v5"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -30,27 +30,6 @@ func (p pointParams) valid() bool {
 	return p.X != nil && *p.X >= -5 && *p.X <= 3 && *p.X == math.Trunc(*p.X) &&
 		p.Y != nil && *p.Y >= -3 && *p.Y <= 3 &&
 		p.R != nil && *p.R >= 1 && *p.R <= 4
-}
-
-type areaGeometry struct {
-	ID              int64     `json:"id"`
-	OffsetX         float64   `json:"offsetX"`
-	OffsetY         float64   `json:"offsetY"`
-	RotationRadians float64   `json:"rotationRadians"`
-	PublishedAt     time.Time `json:"publishedAt"`
-}
-
-func (a areaGeometry) contains(x, y, r float64) bool {
-	x -= a.OffsetX
-	y -= a.OffsetY
-
-	sin, cos := math.Sincos(a.RotationRadians)
-
-	return checkHit(
-		cos*x+sin*y,
-		cos*y-sin*x,
-		r,
-	)
 }
 
 type hitResult struct {
@@ -97,66 +76,6 @@ func toHitResult(hit db.Hit) hitResult {
 	}
 }
 
-func (p *Handler) handleLoadActiveArea(
-	ctx context.Context,
-) (*areaGeometry, *jsonrpc.Error) {
-	area, err := p.queries.GetActiveAreaVersion(ctx)
-
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, &jsonrpc.Error{
-			Code:    jsonrpc.CodeNoPublishedArea,
-			Message: "No published area",
-		}
-	}
-
-	if err != nil {
-		return nil, internalError()
-	}
-
-	return &areaGeometry{
-		ID:              area.ID,
-		OffsetX:         area.OffsetX,
-		OffsetY:         area.OffsetY,
-		RotationRadians: area.RotationRadians,
-		PublishedAt:     area.PublishedAt.Time,
-	}, nil
-}
-
-func (p *Handler) handleLoadAreaVersion(
-	ctx context.Context,
-	params json.RawMessage,
-) (*areaGeometry, *jsonrpc.Error) {
-	var request struct {
-		ID int64 `json:"id"`
-	}
-
-	if err := json.Unmarshal(params, &request); err != nil ||
-		request.ID <= 0 {
-		return nil, invalidParams()
-	}
-
-	area, err := p.queries.GetAreaVersion(ctx, request.ID)
-
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, &jsonrpc.Error{
-			Code:    jsonrpc.CodeAreaVersionMissing,
-			Message: "Area version not found",
-		}
-	}
-
-	if err != nil {
-		return nil, internalError()
-	}
-
-	return &areaGeometry{
-		ID:              area.ID,
-		OffsetX:         area.OffsetX,
-		OffsetY:         area.OffsetY,
-		RotationRadians: area.RotationRadians,
-		PublishedAt:     area.PublishedAt.Time,
-	}, nil
-}
-
 func (p *Handler) handleCheckHit(
 	ctx context.Context,
 	userID int64,
@@ -179,7 +98,7 @@ func (p *Handler) handleCheckHit(
 		X:             *point.X,
 		Y:             *point.Y,
 		R:             *point.R,
-		IsHit:         area.contains(*point.X, *point.Y, *point.R),
+		IsHit:         area.Contains(*point.X, *point.Y, *point.R),
 	})
 
 	if err != nil {
@@ -225,7 +144,7 @@ func (p *Handler) handleCheckBatchHit(
 	results := make([]bool, len(request.Points))
 
 	for i, point := range request.Points {
-		results[i] = area.contains(
+		results[i] = area.Contains(
 			*point.X,
 			*point.Y,
 			*point.R,
