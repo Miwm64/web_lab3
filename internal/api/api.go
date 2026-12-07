@@ -16,6 +16,7 @@ import (
 )
 
 type Handler struct {
+	hits    *service.Hits
 	areas   *service.Areas
 	pool    *pgxpool.Pool
 	queries *db.Queries
@@ -23,8 +24,10 @@ type Handler struct {
 }
 
 func New(pool *pgxpool.Pool) *Handler {
+	areas := service.NewAreas(pool)
 	return &Handler{
-		areas:   service.NewAreas(pool),
+		hits:    service.NewHits(pool, areas),
+		areas:   areas,
 		pool:    pool,
 		queries: db.New(pool),
 		hub:     websocket.NewHub(),
