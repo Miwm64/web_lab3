@@ -2,20 +2,20 @@ package components
 
 import "strconv"
 
-templ YInput(name string, min int, max int, selected float64, errorMessage string) {
+templ YInput(name string, min int, max int, value float64, errorMessage string) {
 	<div class="form-field" data-y-input>
 		<label for={ name }>Y</label>
 
-		<select id={ name } name={ name } required>
-			for i := min * 10; i <= max * 10; i++ {
-				<option
-					value={ strconv.FormatFloat(float64(i)/10, 'f', 1, 64) }
-					selected?={ float64(i)/10 == selected }
-				>
-					{ strconv.FormatFloat(float64(i)/10, 'f', 1, 64) }
-				</option>
-			}
-		</select>
+		<input
+			id={ name }
+			name={ name }
+			type="text"
+			inputmode="decimal"
+			data-min={ strconv.Itoa(min) }
+			data-max={ strconv.Itoa(max) }
+			value={ strconv.FormatFloat(value, 'f', -1, 64) }
+			required
+		/>
 
 		<p class="form-error" data-y-error role="alert" hidden?={ errorMessage == "" }>
 			{ errorMessage }

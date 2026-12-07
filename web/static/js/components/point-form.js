@@ -3,6 +3,11 @@ import {
     DEFAULT_RADIUS
 } from "../config.js";
 
+function decimalValue(input) {
+    const text = input.value.trim();
+    return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN;
+}
+
 export class PointForm {
     constructor(form) {
         this.form = form;
@@ -17,17 +22,8 @@ export class PointForm {
         this.yError = form.querySelector("[data-y-error]");
         this.submit = form.querySelector('button[type="submit"]');
 
-        this.yValues = Array.from(this.y.options)
-            .map(option => Number(option.value));
-
         this.enabled = false;
         this.busy = false;
-
-        this.x.min = POINT_LIMITS.xMin;
-        this.x.max = POINT_LIMITS.xMax;
-
-        this.r.min = POINT_LIMITS.rMin;
-        this.r.max = POINT_LIMITS.rMax;
 
         this.submitHandler = null;
         this.radiusHandler = null;
@@ -51,7 +47,7 @@ export class PointForm {
     }
 
     getRadius() {
-        const value = this.r.valueAsNumber;
+        const value = decimalValue(this.r);
 
         if (
             !Number.isFinite(value) ||
@@ -65,44 +61,27 @@ export class PointForm {
     }
 
     getPoint() {
-        const x = this.x.valueAsNumber;
-        const y = Number(this.y.value);
+        const x = Number(this.x.value);
+        const y = decimalValue(this.y);
         const r = this.getRadius();
 
-        if (
-            !Number.isFinite(x) ||
-            x < POINT_LIMITS.xMin ||
-            x > POINT_LIMITS.xMax
-        ) {
-            throw new Error(
-                `X must be between ${POINT_LIMITS.xMin} and ${POINT_LIMITS.xMax}.`
-            );
+        if (this.x.value === "") {
+            throw new Error("Select an X value from −5 to 3.");
         }
 
-        if (
-            this.y.value === "" ||
-            !this.yValues.includes(y)
-        ) {
-            this.yError.textContent = "Select a valid Y value.";
+        const { min, max } = this.y.dataset;
+        if (!Number.isFinite(y) || y < Number(min) || y > Number(max)) {
+            this.yError.textContent = `Enter a Y value between ${min} and ${max}.`;
             this.yError.hidden = false;
 
             throw new Error("Invalid Y coordinate.");
         }
 
         if (r === null) {
-            throw new Error("Select a valid R value.");
+            throw new Error(`Enter an R value between ${POINT_LIMITS.rMin} and ${POINT_LIMITS.rMax}.`);
         }
 
         return { x, y, r };
-    }
-
-    nearestY(value) {
-        return this.yValues.reduce((nearest, current) => {
-            return Math.abs(current - value) <
-            Math.abs(nearest - value)
-                ? current
-                : nearest;
-        });
     }
 
     async submitCanvasPoint(x, y) {
@@ -110,13 +89,8 @@ export class PointForm {
             return;
         }
 
-        if (this.getRadius() === null) {
-            this.showError("Select a valid R before checking a point.");
-            return;
-        }
-
-        this.x.value = String(x);
-        this.y.value = this.nearestY(y).toFixed(1);
+        this.x.value = String(Math.round(x));
+        this.y.value = y.toFixed(2);
 
         await this.submitPoint();
     }
@@ -207,15 +181,9 @@ export class PointForm {
         try {
             const state = JSON.parse(raw);
 
-            this.x.value = state.x ?? "";
+            this.x.value = state.x ? String(Number(state.x)) : "";
             this.r.value = state.r ?? DEFAULT_RADIUS;
-
-            if (
-                state.y != null &&
-                this.yValues.includes(Number(state.y))
-            ) {
-                this.y.value = Number(state.y).toFixed(1);
-            }
+            this.y.value = state.y ?? "0";
         } catch {
             this.r.value = String(DEFAULT_RADIUS);
         }

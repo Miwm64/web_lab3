@@ -27,8 +27,9 @@ type pointParams struct {
 }
 
 func (p pointParams) valid() bool {
-	return p.X != nil && p.Y != nil &&
-		p.R != nil && *p.R > 0
+	return p.X != nil && *p.X >= -5 && *p.X <= 3 && *p.X == math.Trunc(*p.X) &&
+		p.Y != nil && *p.Y >= -3 && *p.Y <= 3 &&
+		p.R != nil && *p.R >= 1 && *p.R <= 4
 }
 
 type areaGeometry struct {

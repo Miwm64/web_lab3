@@ -1,30 +1,30 @@
 package components
 
+import "strconv"
+
 templ PointForm() {
 	<section class="workspace-section">
 		<h2>Coordinates</h2>
 
-		<form id="point-form">
+		<form id="point-form" novalidate>
 			<div class="form-field">
 				<label for="point-x">X</label>
-				<input
-					id="point-x"
-					name="x"
-					type="number"
-					step="any"
-					required
-				/>
+				<select id="point-x" name="x" required>
+					for x := -5; x <= 3; x++ {
+						<option>{ strconv.Itoa(x) }</option>
+					}
+				</select>
 			</div>
 
-            @YInput("y", -2, 2, 0, "")
+			@YInput("y", -3, 3, 0, "")
 
 			<div class="form-field">
 				<label for="point-r">R</label>
 				<input
 					id="point-r"
 					name="r"
-					type="number"
-					step="any"
+					type="text"
+					inputmode="decimal"
 					value="2"
 					required
 				/>
