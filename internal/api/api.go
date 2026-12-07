@@ -3,14 +3,13 @@ package api
 import (
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 
+	"github.com/Miwm64/web_lab3/internal/auth"
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
 	"github.com/Miwm64/web_lab3/internal/websocket"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -31,23 +30,15 @@ func New(pool *pgxpool.Pool) *Handler {
 func (p *Handler) authenticate(
 	r *http.Request,
 ) (*userInfo, []byte, *jsonrpc.Error) {
-	cookie, err := r.Cookie(sessionCookieName)
-	if err != nil || cookie.Value == "" {
-		return nil, nil, nil
-	}
-
-	tokenHash := sha256.Sum256([]byte(cookie.Value))
-
-	row, err := p.queries.GetUserForSession(r.Context(), tokenHash[:])
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, tokenHash[:], nil
-	}
+	row, tokenHash, err := auth.LookupSession(r, p.queries)
 	if err != nil {
 		return nil, nil, internalError()
 	}
-
-	user := userInfo(row)
-	return &user, tokenHash[:], nil
+	if row == nil {
+		return nil, tokenHash, nil
+	}
+	user := userInfo(*row)
+	return &user, tokenHash, nil
 }
 
 func authorize(user *userInfo, access accessLevel) *jsonrpc.Error {
@@ -62,9 +53,7 @@ func authorize(user *userInfo, access accessLevel) *jsonrpc.Error {
 		}
 	}
 
-	if access == accessAdmin &&
-		user.Role != db.UserRoleAdmin &&
-		user.Role != db.UserRoleOwner {
+	if access == accessAdmin && !auth.IsAdmin(user.Role) {
 		return &jsonrpc.Error{
 			Code:    jsonrpc.CodeForbidden,
 			Message: "Administrator role required",
@@ -158,7 +147,7 @@ func (p *Handler) dispatch(
 	case MethodLogin:
 		return p.handleLogin(ctx, w, req.Params)
 	case MethodLogout:
-		if cookie, err := r.Cookie(sessionCookieName); err == nil && cookie.Value != "" {
+		if cookie, err := r.Cookie(auth.CookieName); err == nil && cookie.Value != "" {
 			hash := sha256.Sum256([]byte(cookie.Value))
 			tokenHash = hash[:]
 		}

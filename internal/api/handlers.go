@@ -10,14 +10,13 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/Miwm64/web_lab3/internal/auth"
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-const sessionCookieName = "session"
 
 type credentials struct {
 	Name     string `json:"name"`
@@ -111,7 +110,7 @@ func (p *Handler) handleLogin(
 	}
 
 	http.SetCookie(w, &http.Cookie{
-		Name:     sessionCookieName,
+		Name:     auth.CookieName,
 		Value:    token,
 		Path:     "/",
 		Expires:  expiresAt,
@@ -140,7 +139,7 @@ func (p *Handler) handleLogout(
 
 func clearSessionCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     sessionCookieName,
+		Name:     auth.CookieName,
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,

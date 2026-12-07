@@ -11,6 +11,7 @@ import (
 
 	"github.com/Miwm64/web_lab3/internal/api"
 	"github.com/Miwm64/web_lab3/internal/csrf"
+	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/frontend"
 	"github.com/go-chi/chi"
 	"github.com/go-chi/chi/middleware"
@@ -31,11 +32,13 @@ func run() error {
 		return err
 	}
 
-	handler, cleanup, err := createHandler(context.Background())
+	pool, err := openDatabase(context.Background())
 	if err != nil {
 		return err
 	}
-	defer cleanup()
+	defer pool.Close()
+
+	handler := api.New(pool)
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
@@ -43,7 +46,7 @@ func run() error {
 	r.Use(http.NewCrossOriginProtection().Handler)
 
 	assets := http.FileServer(http.Dir("web/static"))
-	frontend.RegisterRoutes(r)
+	frontend.RegisterRoutes(r, db.New(pool))
 	r.Handle("/static/*", http.StripPrefix("/static/", assets))
 	r.Get("/ws", handler.HandleWebSocket)
 
@@ -55,23 +58,23 @@ func run() error {
 	return http.ListenAndServe(":4000", r)
 }
 
-func createHandler(ctx context.Context) (*api.Handler, func(), error) {
+func openDatabase(ctx context.Context) (*pgxpool.Pool, error) {
 	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	if err := pool.Ping(ctx); err != nil {
 		pool.Close()
-		return nil, nil, err
+		return nil, err
 	}
 
 	if err := migrate(ctx, pool); err != nil {
 		pool.Close()
-		return nil, nil, err
+		return nil, err
 	}
 
-	return api.New(pool), pool.Close, nil
+	return pool, nil
 }
 
 func migrate(ctx context.Context, pool *pgxpool.Pool) error {
