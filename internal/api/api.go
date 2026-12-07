@@ -3,7 +3,6 @@ package api
 import (
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 
@@ -16,27 +15,27 @@ import (
 )
 
 type Handler struct {
-	hits    *service.Hits
-	areas   *service.Areas
-	pool    *pgxpool.Pool
-	queries *db.Queries
-	hub     *websocket.Hub
+	hits     *service.Hits
+	areas    *service.Areas
+	accounts *service.Accounts
+	queries  *db.Queries
+	hub      *websocket.Hub
 }
 
 func New(pool *pgxpool.Pool) *Handler {
 	areas := service.NewAreas(pool)
 	return &Handler{
-		hits:    service.NewHits(pool, areas),
-		areas:   areas,
-		pool:    pool,
-		queries: db.New(pool),
-		hub:     websocket.NewHub(),
+		hits:     service.NewHits(pool, areas),
+		areas:    areas,
+		accounts: service.NewAccounts(pool),
+		queries:  db.New(pool),
+		hub:      websocket.NewHub(),
 	}
 }
 
 func (p *Handler) authenticate(
 	r *http.Request,
-) (*userInfo, []byte, *jsonrpc.Error) {
+) (*service.User, []byte, *jsonrpc.Error) {
 	row, tokenHash, err := auth.LookupSession(r, p.queries)
 	if err != nil {
 		return nil, nil, internalError()
@@ -44,11 +43,11 @@ func (p *Handler) authenticate(
 	if row == nil {
 		return nil, tokenHash, nil
 	}
-	user := userInfo(*row)
+	user := service.User(*row)
 	return &user, tokenHash, nil
 }
 
-func authorize(user *userInfo, access accessLevel) *jsonrpc.Error {
+func authorize(user *service.User, access accessLevel) *jsonrpc.Error {
 	if access <= accessOptional {
 		return nil
 	}
@@ -130,7 +129,7 @@ func (p *Handler) dispatch(
 
 	ctx := r.Context()
 
-	var user *userInfo
+	var user *service.User
 	var tokenHash []byte
 
 	if access != accessPublic {
@@ -196,23 +195,34 @@ func (p *Handler) dispatch(
 }
 
 func rpcError(err error) *jsonrpc.Error {
-	if err == nil {
+	switch err {
+	case nil:
 		return nil
-	}
-	var code int
-	switch {
-	case errors.Is(err, service.ErrInvalidParams), errors.Is(err, service.ErrUnknownDraft):
-		code = jsonrpc.CodeInvalidParams
-	case errors.Is(err, service.ErrNoPublishedArea):
-		code = jsonrpc.CodeNoPublishedArea
-	case errors.Is(err, service.ErrAreaVersionMissing):
-		code = jsonrpc.CodeAreaVersionMissing
-	case errors.Is(err, service.ErrStaleDraft):
-		code = jsonrpc.CodeStaleAreaDraft
+	case service.ErrUsernameExists:
+		return &jsonrpc.Error{Code: jsonrpc.CodeUsernameExists, Message: "Username already exists"}
+	case service.ErrLoginFailed:
+		return &jsonrpc.Error{Code: jsonrpc.CodeLoginFailed, Message: "Login failed"}
+	case service.ErrAuthenticationRequired:
+		return &jsonrpc.Error{Code: jsonrpc.CodeAuthenticationRequired, Message: "Authentication required"}
+	case service.ErrSessionChanged:
+		return &jsonrpc.Error{Code: jsonrpc.CodeAuthenticationRequired, Message: "Session or password changed"}
+	case service.ErrIncorrectPassword:
+		return &jsonrpc.Error{Code: jsonrpc.CodeIncorrectPassword, Message: "Incorrect current password"}
+	case service.ErrDemoteForbidden:
+		return &jsonrpc.Error{Code: jsonrpc.CodeForbidden, Message: "Only the owner can demote another admin"}
+	case service.ErrInvalidParams:
+		return invalidParams()
+	case service.ErrUnknownDraft:
+		return &jsonrpc.Error{Code: jsonrpc.CodeInvalidParams, Message: "Unknown draft revision"}
+	case service.ErrNoPublishedArea:
+		return &jsonrpc.Error{Code: jsonrpc.CodeNoPublishedArea, Message: "No published area"}
+	case service.ErrAreaVersionMissing:
+		return &jsonrpc.Error{Code: jsonrpc.CodeAreaVersionMissing, Message: "Area version not found"}
+	case service.ErrStaleDraft:
+		return &jsonrpc.Error{Code: jsonrpc.CodeStaleAreaDraft, Message: "Area draft changed. Reload before saving."}
 	default:
 		return internalError()
 	}
-	return &jsonrpc.Error{Code: code, Message: err.Error()}
 }
 
 func internalError() *jsonrpc.Error {

@@ -11,11 +11,11 @@ import (
 )
 
 var (
-	ErrInvalidParams      = errors.New("Invalid params")
-	ErrNoPublishedArea    = errors.New("No published area")
-	ErrAreaVersionMissing = errors.New("Area version not found")
-	ErrStaleDraft         = errors.New("Area draft changed. Reload before saving.")
-	ErrUnknownDraft       = errors.New("Unknown draft revision")
+	ErrInvalidParams      = errors.New("invalid params")
+	ErrNoPublishedArea    = errors.New("no published area")
+	ErrAreaVersionMissing = errors.New("area version not found")
+	ErrStaleDraft         = errors.New("area draft changed")
+	ErrUnknownDraft       = errors.New("unknown draft revision")
 )
 
 type Areas struct {
