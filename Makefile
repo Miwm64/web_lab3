@@ -14,7 +14,7 @@ build: generate css
 	@echo "Built web_lab3 successfully"
 
 test: generate
-	@go test -count=1 ./...
+	@go test -count=1 -race ./...
 
 lint: generate
 	@golangci-lint run
