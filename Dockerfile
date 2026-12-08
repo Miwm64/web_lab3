@@ -30,5 +30,6 @@ COPY web/static/ ./web/static/
 COPY --from=styles /app/web/static/css/main.css ./web/static/css/main.css
 COPY db/ ./db/
 
+USER 65532:65532
 EXPOSE 4000
 CMD ["/app/web_lab3"]

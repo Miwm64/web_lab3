@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"time"
 
 	"github.com/Miwm64/web_lab3/internal/api"
 	"github.com/Miwm64/web_lab3/internal/auth"
@@ -66,7 +67,15 @@ func run() error {
 
 	r.With(csrfProtection.Handler).Post("/api", handler.HandleAPI)
 
-	return http.ListenAndServe(":4000", r)
+	server := &http.Server{
+		Addr:              ":4000",
+		Handler:           r,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	return server.ListenAndServe()
 }
 
 func openDatabase(ctx context.Context) (*pgxpool.Pool, error) {
