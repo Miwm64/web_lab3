@@ -120,7 +120,7 @@ function displayActiveArea() {
     }
 
     plotVersion.textContent = `Version ${activeArea.id}`;
-    plotStatus.textContent = "Click the plot to check a point.";
+    plotStatus.textContent = "Showing points from this history page for the active area and selected radius. Click the plot to check a point.";
 
     pointForm.setEnabled(true);
 
@@ -175,20 +175,6 @@ pointForm.onSubmit(async point => {
     }
 
     await history.load();
-
-    if (
-        !historicalMode &&
-        activeArea &&
-        result.areaVersionId === activeArea.id &&
-        result.r === pointForm.getRadius()
-    ) {
-        const points = plot.points.filter(
-            hit => hit.id !== result.id
-        );
-
-        plot.setPoints([...points, result]);
-    }
-
     return result;
 });
 
