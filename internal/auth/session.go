@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"crypto/sha256"
 	"errors"
 	"net/http"
@@ -11,21 +12,35 @@ import (
 
 const CookieName = "session"
 
-func LookupSession(r *http.Request, queries *db.Queries) (*db.GetUserForSessionRow, []byte, error) {
+type Sessions struct {
+	queries *db.Queries
+}
+
+func NewSessions(queries *db.Queries) *Sessions {
+	return &Sessions{queries: queries}
+}
+
+func TokenHash(r *http.Request) []byte {
 	cookie, err := r.Cookie(CookieName)
 	if err != nil || cookie.Value == "" {
-		return nil, nil, nil
+		return nil
 	}
-
 	hash := sha256.Sum256([]byte(cookie.Value))
-	user, err := queries.GetUserForSession(r.Context(), hash[:])
+	return hash[:]
+}
+
+func (s *Sessions) Lookup(ctx context.Context, tokenHash []byte) (*db.GetUserForSessionRow, error) {
+	if len(tokenHash) == 0 {
+		return nil, nil
+	}
+	user, err := s.queries.GetUserForSession(ctx, tokenHash)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, hash[:], nil
+		return nil, nil
 	}
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return &user, hash[:], nil
+	return &user, nil
 }
 
 func IsAdmin(role db.UserRole) bool {

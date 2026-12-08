@@ -2,12 +2,10 @@ package api
 
 import (
 	"context"
-	"errors"
 	"net/http"
 
-	"github.com/Miwm64/web_lab3/internal/db"
+	"github.com/Miwm64/web_lab3/internal/auth"
 	"github.com/Miwm64/web_lab3/internal/websocket"
-	"github.com/jackc/pgx/v5"
 )
 
 func (p *Handler) HandleWebSocket(
@@ -26,22 +24,17 @@ func (p *Handler) HandleWebSocket(
 		return
 	}
 
-	p.hub.Serve(w, r, user.ID,
+	p.Hub.Serve(w, r, user.ID,
 		func(ctx context.Context) (websocket.SessionState, error) {
-			current, err := p.queries.GetUserForSession(ctx, tokenHash)
+			current, err := p.Sessions.Lookup(ctx, tokenHash)
 
-			if errors.Is(err, pgx.ErrNoRows) {
-				return websocket.SessionState{}, nil
-			}
-
-			if err != nil {
+			if err != nil || current == nil {
 				return websocket.SessionState{}, err
 			}
 
 			return websocket.SessionState{
 				Authenticated: current.ID == user.ID,
-				Admin: current.Role == db.UserRoleAdmin ||
-					current.Role == db.UserRoleOwner,
+				Admin:         auth.IsAdmin(current.Role),
 			}, nil
 		},
 	)

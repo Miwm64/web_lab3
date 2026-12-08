@@ -1,0 +1,47 @@
+package service
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/base64"
+	"strings"
+
+	"golang.org/x/crypto/argon2"
+)
+
+const passwordSaltSize = 16
+const passwordHashSize = 32
+
+func derivePasswordHash(password string, salt []byte) []byte {
+	return argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, passwordHashSize)
+}
+
+func hashPassword(password string) string {
+	var salt [passwordSaltSize]byte
+	_, _ = rand.Read(salt[:])
+	hash := derivePasswordHash(password, salt[:])
+
+	return base64.RawStdEncoding.EncodeToString(salt[:]) + "$" +
+		base64.RawStdEncoding.EncodeToString(hash)
+}
+
+func verifyPassword(password, stored string) bool {
+	stored = strings.TrimPrefix(stored, "$argon2id$v=19$m=19456,t=2,p=1$")
+
+	saltText, hashText, ok := strings.Cut(stored, "$")
+	if !ok {
+		return false
+	}
+
+	salt, err := base64.RawStdEncoding.DecodeString(saltText)
+	if err != nil || len(salt) != passwordSaltSize {
+		return false
+	}
+
+	hash, err := base64.RawStdEncoding.DecodeString(hashText)
+	if err != nil || len(hash) != passwordHashSize {
+		return false
+	}
+
+	return subtle.ConstantTimeCompare(derivePasswordHash(password, salt), hash) == 1
+}

@@ -1,12 +1,12 @@
 package api
 
 import (
-	"crypto/rand"
-	"crypto/subtle"
-	"encoding/base64"
-	"strings"
+	"net/http"
 
-	"golang.org/x/crypto/argon2"
+	"github.com/Miwm64/web_lab3/internal/auth"
+	"github.com/Miwm64/web_lab3/internal/db"
+	"github.com/Miwm64/web_lab3/internal/jsonrpc"
+	"github.com/Miwm64/web_lab3/internal/service"
 )
 
 type Method string
@@ -63,49 +63,109 @@ var methodAccess = map[Method]accessLevel{
 	MethodGetHistory:       accessAuthenticated,
 }
 
-func checkHit(x, y, r float64) bool {
-	half := r / 2
-
-	inQuarterDisk := x <= 0 && y >= 0 && x*x+y*y <= half*half
-	inTriangle := x <= 0 && y <= 0 && x+y >= -r
-	inRectangle := x >= 0 && x <= r && y >= -half && y <= 0
-
-	return inQuarterDisk || inTriangle || inRectangle
-}
-
-const passwordSaltSize = 16
-const passwordHashSize = 32
-
-func derivePasswordHash(password string, salt []byte) []byte {
-	return argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, passwordHashSize)
-}
-
-func hashPassword(password string) string {
-	var salt [passwordSaltSize]byte
-	_, _ = rand.Read(salt[:])
-	hash := derivePasswordHash(password, salt[:])
-
-	return base64.RawStdEncoding.EncodeToString(salt[:]) + "$" +
-		base64.RawStdEncoding.EncodeToString(hash)
-}
-
-func verifyPassword(password, stored string) bool {
-	stored = strings.TrimPrefix(stored, "$argon2id$v=19$m=19456,t=2,p=1$")
-
-	saltText, hashText, ok := strings.Cut(stored, "$")
-	if !ok {
-		return false
+func authorize(user *service.User, access accessLevel) *jsonrpc.Error {
+	if access <= accessOptional {
+		return nil
 	}
 
-	salt, err := base64.RawStdEncoding.DecodeString(saltText)
-	if err != nil || len(salt) != passwordSaltSize {
-		return false
+	if user == nil {
+		return &jsonrpc.Error{
+			Code:    jsonrpc.CodeAuthenticationRequired,
+			Message: "Authentication required",
+		}
 	}
 
-	hash, err := base64.RawStdEncoding.DecodeString(hashText)
-	if err != nil || len(hash) != passwordHashSize {
-		return false
+	if access == accessAdmin && !auth.IsAdmin(user.Role) {
+		return &jsonrpc.Error{
+			Code:    jsonrpc.CodeForbidden,
+			Message: "Administrator role required",
+		}
 	}
 
-	return subtle.ConstantTimeCompare(derivePasswordHash(password, salt), hash) == 1
+	if access == accessOwner && user.Role != db.UserRoleOwner {
+		return &jsonrpc.Error{
+			Code:    jsonrpc.CodeForbidden,
+			Message: "Owner role required",
+		}
+	}
+
+	return nil
+}
+
+func (p *Handler) dispatch(
+	w http.ResponseWriter,
+	r *http.Request,
+	req *jsonrpc.Request,
+) (any, *jsonrpc.Error) {
+	method := Method(*req.Method)
+	access, exists := methodAccess[method]
+
+	if !exists {
+		return nil, &jsonrpc.Error{
+			Code:    jsonrpc.CodeMethodNotFound,
+			Message: "Invalid Method",
+		}
+	}
+
+	ctx := r.Context()
+
+	var user *service.User
+	var tokenHash []byte
+
+	if access != accessPublic {
+		var rpcErr *jsonrpc.Error
+
+		user, tokenHash, rpcErr = p.authenticate(r)
+		if rpcErr != nil {
+			return nil, rpcErr
+		}
+
+		if rpcErr := authorize(user, access); rpcErr != nil {
+			return nil, rpcErr
+		}
+	}
+
+	switch method {
+	case MethodPing:
+		return "pong", nil
+	case MethodCreateUser:
+		return p.handleCreateUser(ctx, req.Params)
+	case MethodLogin:
+		return p.handleLogin(ctx, w, req.Params)
+	case MethodLogout:
+		return p.handleLogout(ctx, w, auth.TokenHash(r))
+	case MethodCheckToken:
+		return user != nil, nil
+	case MethodGetUserInfo:
+		return user, nil
+	case MethodUpdatePassword:
+		return p.handleUpdatePassword(ctx, w, user.ID, tokenHash, req.Params)
+	case MethodListUsers:
+		return p.handleListUsers(ctx)
+	case MethodUpdateUserRole:
+		return p.handleUpdateUserRole(ctx, *user, req.Params)
+	case MethodRemoveUser:
+		return p.handleRemoveUser(ctx, req.Params)
+	case MethodGetAreaDraft:
+		return p.handleGetAreaDraft(ctx)
+	case MethodSaveAreaDraft:
+		return p.handleSaveAreaDraft(ctx, req.Params)
+	case MethodPublishAreaDraft:
+		return p.handlePublishAreaDraft(ctx, req.Params)
+	case MethodLoadActiveArea:
+		return p.handleLoadActiveArea(ctx)
+	case MethodLoadAreaVersion:
+		return p.handleLoadAreaVersion(ctx, req.Params)
+	case MethodCheckHit:
+		return p.handleCheckHit(ctx, user.ID, req.Params)
+	case MethodCheckBatchHit:
+		return p.handleCheckBatchHit(ctx, user.ID, req.Params)
+	case MethodGetHistory:
+		return p.handleGetHistory(ctx, user.ID, req.Params)
+	default:
+		return nil, &jsonrpc.Error{
+			Code:    jsonrpc.CodeMethodNotFound,
+			Message: "Invalid Method",
+		}
+	}
 }
