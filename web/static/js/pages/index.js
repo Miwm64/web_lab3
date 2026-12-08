@@ -163,7 +163,15 @@ async function showHistoricalHit(hit) {
 }
 
 pointForm.onSubmit(async point => {
-    const result = await rpc("checkHit", point);
+    let result;
+    try {
+        result = await rpc("checkHit", { ...point, expectedAreaVersionId: plot.area.id });
+    } catch (err) {
+        if (err.code === -32022) {
+            await loadActiveArea();
+        }
+        throw err;
+    }
 
     pointForm.saveState(currentUser.id);
 

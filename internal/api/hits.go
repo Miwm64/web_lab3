@@ -10,7 +10,7 @@ import (
 )
 
 func (p *Handler) handleCheckHit(ctx context.Context, userID int64, key string, params json.RawMessage) (*service.Hit, *jsonrpc.Error) {
-	var point service.Point
+	var point service.PointCheck
 	if json.Unmarshal(params, &point) != nil {
 		return nil, invalidParams()
 	}

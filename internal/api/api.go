@@ -110,6 +110,8 @@ func rpcError(err error) *jsonrpc.Error {
 		return &jsonrpc.Error{Code: jsonrpc.CodeNoPublishedArea, Message: "No published area"}
 	case errors.Is(err, service.ErrAreaVersionMissing):
 		return &jsonrpc.Error{Code: jsonrpc.CodeAreaVersionMissing, Message: "Area version not found"}
+	case errors.Is(err, service.ErrAreaChanged):
+		return &jsonrpc.Error{Code: jsonrpc.CodeAreaChanged, Message: "The area changed. Please check your point again."}
 	case errors.Is(err, service.ErrIdempotencyConflict):
 		return &jsonrpc.Error{Code: jsonrpc.CodeIdempotencyConflict, Message: "Idempotency key already used for a different request"}
 	case errors.Is(err, service.ErrStaleDraft):
@@ -147,7 +149,7 @@ func writeError(w http.ResponseWriter, id *int, rpcErr jsonrpc.Error) {
 
 func writeJsonRPCError(w http.ResponseWriter, id *int, rpcErr jsonrpc.Error) {
 	w.Header().Set("Content-Type", "application/json")
-	if rpcErr.Code == jsonrpc.CodeIdempotencyConflict {
+	if rpcErr.Code == jsonrpc.CodeIdempotencyConflict || rpcErr.Code == jsonrpc.CodeAreaChanged {
 		w.WriteHeader(http.StatusConflict)
 	}
 	_ = json.NewEncoder(w).Encode(jsonrpc.ErrorResponse{

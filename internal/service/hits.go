@@ -33,6 +33,13 @@ type Point struct {
 	R *float64 `json:"r"`
 }
 
+type PointCheck struct {
+	Point
+	ExpectedAreaVersionID *int64 `json:"expectedAreaVersionId,omitempty"`
+}
+
+var ErrAreaChanged = errors.New("active area version changed")
+
 func (p Point) valid() bool {
 	return p.X != nil && *p.X >= -5 && *p.X <= 3 && *p.X == math.Trunc(*p.X) &&
 		p.Y != nil && *p.Y >= -3 && *p.Y <= 3 &&
@@ -83,19 +90,23 @@ func toHitResult(hit db.Hit) Hit {
 	}
 }
 
-func (s *Hits) Check(ctx context.Context, userID int64, key string, point Point) (*Hit, bool, error) {
+func (s *Hits) Check(ctx context.Context, userID int64, key string, point PointCheck) (*Hit, bool, error) {
 	return recordHitRequest(ctx, s, userID, key, "checkHit", point, func(q *db.Queries) (*Hit, error) {
 		return checkPoint(ctx, q, userID, point)
 	})
 }
 
-func checkPoint(ctx context.Context, q *db.Queries, userID int64, point Point) (*Hit, error) {
-	if !point.valid() {
+func checkPoint(ctx context.Context, q *db.Queries, userID int64, point PointCheck) (*Hit, error) {
+	expected := point.ExpectedAreaVersionID
+	if !point.valid() || (expected != nil && *expected <= 0) {
 		return nil, ErrInvalidParams
 	}
 	area, err := activeArea(ctx, q)
 	if err != nil {
 		return nil, err
+	}
+	if expected != nil && *expected != area.ID {
+		return nil, ErrAreaChanged
 	}
 
 	hit, err := q.AddHit(ctx, db.AddHitParams{

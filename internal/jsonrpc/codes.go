@@ -15,4 +15,5 @@ const (
 	CodeIdempotencyConflict    = -32007
 	CodeNoPublishedArea        = -32020
 	CodeAreaVersionMissing     = -32021
+	CodeAreaChanged            = -32022
 )
