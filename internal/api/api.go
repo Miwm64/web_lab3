@@ -7,10 +7,12 @@ import (
 	"net/http"
 
 	"github.com/Miwm64/web_lab3/internal/auth"
+	"github.com/Miwm64/web_lab3/internal/csrf"
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
 	"github.com/Miwm64/web_lab3/internal/logging"
 	"github.com/Miwm64/web_lab3/internal/service"
 	"github.com/Miwm64/web_lab3/internal/websocket"
+	"github.com/go-chi/chi"
 )
 
 const maxRequestBodySize = 128 * 1024 // 128 KiB
@@ -38,7 +40,15 @@ func (p *Handler) authenticate(
 	return &user, tokenHash, nil
 }
 
-func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
+func (p *Handler) Controller(protection *csrf.Protection) http.Handler {
+	r := chi.NewRouter()
+	r.Get("/csrf", protection.HandleToken)
+	r.Get("/history/export", p.handleCSVExport)
+	r.With(protection.Handler).Post("/", p.handleRPC)
+	return r
+}
+
+func (p *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodySize)
 
 	body, err := io.ReadAll(r.Body)

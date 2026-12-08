@@ -62,10 +62,7 @@ func run() error {
 	r.Handle("/static/*", http.StripPrefix("/static/", assets))
 	r.Get("/ws", handler.HandleWebSocket)
 
-	r.Get("/api/csrf", csrfProtection.HandleToken)
-	r.Get("/api/history/export", handler.HandleCSVExport)
-
-	r.With(csrfProtection.Handler).Post("/api", handler.HandleAPI)
+	r.Mount("/api", handler.Controller(csrfProtection))
 
 	server := &http.Server{
 		Addr:              ":4000",

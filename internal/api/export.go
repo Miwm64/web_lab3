@@ -10,7 +10,7 @@ import (
 	"github.com/Miwm64/web_lab3/internal/logging"
 )
 
-func (p *Handler) HandleCSVExport(w http.ResponseWriter, r *http.Request) {
+func (p *Handler) handleCSVExport(w http.ResponseWriter, r *http.Request) {
 	user, _, err := p.authenticate(r)
 	if err != nil {
 		logging.Failure(r.Context(), "authenticate history export", err)
