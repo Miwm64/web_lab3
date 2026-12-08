@@ -10,7 +10,7 @@ import (
 )
 
 func (p *Handler) handleLoadActiveArea(ctx context.Context) (*service.Area, *jsonrpc.Error) {
-	area, err := p.areas.Active(ctx)
+	area, err := p.Areas.Active(ctx)
 	return area, rpcError(err)
 }
 
@@ -21,12 +21,12 @@ func (p *Handler) handleLoadAreaVersion(ctx context.Context, params json.RawMess
 	if json.Unmarshal(params, &request) != nil {
 		return nil, invalidParams()
 	}
-	area, err := p.areas.Version(ctx, request.ID)
+	area, err := p.Areas.Version(ctx, request.ID)
 	return area, rpcError(err)
 }
 
 func (p *Handler) handleGetAreaDraft(ctx context.Context) (service.Draft, *jsonrpc.Error) {
-	draft, err := p.areas.Draft(ctx)
+	draft, err := p.Areas.Draft(ctx)
 	return draft, rpcError(err)
 }
 
@@ -35,9 +35,9 @@ func (p *Handler) handleSaveAreaDraft(ctx context.Context, params json.RawMessag
 	if json.Unmarshal(params, &edit) != nil {
 		return service.Draft{}, invalidParams()
 	}
-	draft, err := p.areas.SaveDraft(ctx, edit)
+	draft, err := p.Areas.SaveDraft(ctx, edit)
 	if err == nil {
-		p.hub.NotifyAdmins(jsonrpc.NewNotification(websocket.DraftChanged, map[string]int64{"revision": draft.Revision}))
+		p.Hub.NotifyAdmins(jsonrpc.NewNotification(websocket.DraftChanged, map[string]int64{"revision": draft.Revision}))
 	}
 	return draft, rpcError(err)
 }
@@ -49,9 +49,9 @@ func (p *Handler) handlePublishAreaDraft(ctx context.Context, params json.RawMes
 	if json.Unmarshal(params, &target) != nil {
 		return service.PublishedArea{}, invalidParams()
 	}
-	version, err := p.areas.PublishDraft(ctx, target.Revision)
+	version, err := p.Areas.PublishDraft(ctx, target.Revision)
 	if err == nil {
-		p.hub.NotifyAll(jsonrpc.NewNotification(websocket.ActiveAreaChanged, map[string]int64{"versionId": version.ID}))
+		p.Hub.NotifyAll(jsonrpc.NewNotification(websocket.ActiveAreaChanged, map[string]int64{"versionId": version.ID}))
 	}
 	return version, rpcError(err)
 }

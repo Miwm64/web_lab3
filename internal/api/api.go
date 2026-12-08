@@ -1,7 +1,6 @@
 package api
 
 import (
-	"crypto/sha256"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -11,32 +10,21 @@ import (
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
 	"github.com/Miwm64/web_lab3/internal/service"
 	"github.com/Miwm64/web_lab3/internal/websocket"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Handler struct {
-	hits     *service.Hits
-	areas    *service.Areas
-	accounts *service.Accounts
-	queries  *db.Queries
-	hub      *websocket.Hub
-}
-
-func New(pool *pgxpool.Pool) *Handler {
-	areas := service.NewAreas(pool)
-	return &Handler{
-		hits:     service.NewHits(pool, areas),
-		areas:    areas,
-		accounts: service.NewAccounts(pool),
-		queries:  db.New(pool),
-		hub:      websocket.NewHub(),
-	}
+	Accounts *service.Accounts
+	Areas    *service.Areas
+	Hits     *service.Hits
+	Sessions *auth.Sessions
+	Hub      *websocket.Hub
 }
 
 func (p *Handler) authenticate(
 	r *http.Request,
 ) (*service.User, []byte, *jsonrpc.Error) {
-	row, tokenHash, err := auth.LookupSession(r, p.queries)
+	tokenHash := auth.TokenHash(r)
+	row, err := p.Sessions.Lookup(r.Context(), tokenHash)
 	if err != nil {
 		return nil, nil, internalError()
 	}
@@ -153,11 +141,7 @@ func (p *Handler) dispatch(
 	case MethodLogin:
 		return p.handleLogin(ctx, w, req.Params)
 	case MethodLogout:
-		if cookie, err := r.Cookie(auth.CookieName); err == nil && cookie.Value != "" {
-			hash := sha256.Sum256([]byte(cookie.Value))
-			tokenHash = hash[:]
-		}
-		return p.handleLogout(ctx, w, tokenHash)
+		return p.handleLogout(ctx, w, auth.TokenHash(r))
 	case MethodCheckToken:
 		return user != nil, nil
 	case MethodGetUserInfo:

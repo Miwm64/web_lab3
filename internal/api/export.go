@@ -23,7 +23,7 @@ func (p *Handler) HandleCSVExport(w http.ResponseWriter, r *http.Request) {
 
 	writer := csv.NewWriter(w)
 	started := false
-	err := p.hits.ExportHistory(r.Context(), user.ID, func(hits []db.Hit) error {
+	err := p.Hits.ExportHistory(r.Context(), user.ID, func(hits []db.Hit) error {
 		if !started {
 			started = true
 			w.Header().Set("Content-Type", "text/csv; charset=utf-8")

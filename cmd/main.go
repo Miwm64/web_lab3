@@ -10,9 +10,12 @@ import (
 	"strconv"
 
 	"github.com/Miwm64/web_lab3/internal/api"
+	"github.com/Miwm64/web_lab3/internal/auth"
 	"github.com/Miwm64/web_lab3/internal/csrf"
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/frontend"
+	"github.com/Miwm64/web_lab3/internal/service"
+	"github.com/Miwm64/web_lab3/internal/websocket"
 	"github.com/go-chi/chi"
 	"github.com/go-chi/chi/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -38,7 +41,15 @@ func run() error {
 	}
 	defer pool.Close()
 
-	handler := api.New(pool)
+	sessions := auth.NewSessions(db.New(pool))
+	areas := service.NewAreas(pool)
+	handler := &api.Handler{
+		Accounts: service.NewAccounts(pool),
+		Areas:    areas,
+		Hits:     service.NewHits(pool, areas),
+		Sessions: sessions,
+		Hub:      websocket.NewHub(),
+	}
 
 	r := chi.NewRouter()
 	r.Use(middleware.Logger)
@@ -46,7 +57,7 @@ func run() error {
 	r.Use(http.NewCrossOriginProtection().Handler)
 
 	assets := http.FileServer(http.Dir("web/static"))
-	frontend.RegisterRoutes(r, db.New(pool))
+	frontend.RegisterRoutes(r, sessions)
 	r.Handle("/static/*", http.StripPrefix("/static/", assets))
 	r.Get("/ws", handler.HandleWebSocket)
 

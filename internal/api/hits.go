@@ -14,9 +14,9 @@ func (p *Handler) handleCheckHit(ctx context.Context, userID int64, params json.
 	if json.Unmarshal(params, &point) != nil {
 		return nil, invalidParams()
 	}
-	hit, err := p.hits.Check(ctx, userID, point)
+	hit, err := p.Hits.Check(ctx, userID, point)
 	if err == nil {
-		p.hub.NotifyUser(userID, jsonrpc.NewNotification(websocket.HistoryChanged, nil))
+		p.Hub.NotifyUser(userID, jsonrpc.NewNotification(websocket.HistoryChanged, nil))
 	}
 	return hit, rpcError(err)
 }
@@ -28,9 +28,9 @@ func (p *Handler) handleCheckBatchHit(ctx context.Context, userID int64, params 
 	if json.Unmarshal(params, &request) != nil {
 		return nil, invalidParams()
 	}
-	result, err := p.hits.CheckBatch(ctx, userID, request.Points)
+	result, err := p.Hits.CheckBatch(ctx, userID, request.Points)
 	if err == nil {
-		p.hub.NotifyUser(userID, jsonrpc.NewNotification(websocket.HistoryChanged, nil))
+		p.Hub.NotifyUser(userID, jsonrpc.NewNotification(websocket.HistoryChanged, nil))
 	}
 	return result, rpcError(err)
 }
@@ -40,6 +40,6 @@ func (p *Handler) handleGetHistory(ctx context.Context, userID int64, params jso
 	if len(params) > 0 && json.Unmarshal(params, &request) != nil {
 		return nil, invalidParams()
 	}
-	page, err := p.hits.History(ctx, userID, request)
+	page, err := p.Hits.History(ctx, userID, request)
 	return page, rpcError(err)
 }

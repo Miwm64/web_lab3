@@ -16,7 +16,7 @@ func (p *Handler) handleCreateUser(ctx context.Context, params json.RawMessage) 
 	if json.Unmarshal(params, &creds) != nil {
 		return false, invalidParams()
 	}
-	err := p.accounts.Register(ctx, creds)
+	err := p.Accounts.Register(ctx, creds)
 	return err == nil, rpcError(err)
 }
 
@@ -25,7 +25,7 @@ func (p *Handler) handleLogin(ctx context.Context, w http.ResponseWriter, params
 	if json.Unmarshal(params, &creds) != nil {
 		return false, invalidParams()
 	}
-	session, err := p.accounts.Login(ctx, creds)
+	session, err := p.Accounts.Login(ctx, creds)
 	if err != nil {
 		return false, rpcError(err)
 	}
@@ -43,7 +43,7 @@ func (p *Handler) handleLogin(ctx context.Context, w http.ResponseWriter, params
 }
 
 func (p *Handler) handleLogout(ctx context.Context, w http.ResponseWriter, tokenHash []byte) (bool, *jsonrpc.Error) {
-	if err := p.accounts.Logout(ctx, tokenHash); err != nil {
+	if err := p.Accounts.Logout(ctx, tokenHash); err != nil {
 		return false, rpcError(err)
 	}
 	clearSessionCookie(w)
@@ -76,7 +76,7 @@ func (p *Handler) handleUpdatePassword(
 	if json.Unmarshal(params, &passwords) != nil {
 		return false, invalidParams()
 	}
-	if err := p.accounts.ChangePassword(ctx, userID, tokenHash, passwords.CurrentPassword, passwords.NewPassword); err != nil {
+	if err := p.Accounts.ChangePassword(ctx, userID, tokenHash, passwords.CurrentPassword, passwords.NewPassword); err != nil {
 		return false, rpcError(err)
 	}
 	clearSessionCookie(w)
@@ -84,7 +84,7 @@ func (p *Handler) handleUpdatePassword(
 }
 
 func (p *Handler) handleListUsers(ctx context.Context) ([]service.User, *jsonrpc.Error) {
-	users, err := p.accounts.ListUsers(ctx)
+	users, err := p.Accounts.ListUsers(ctx)
 	return users, rpcError(err)
 }
 
@@ -96,7 +96,7 @@ func (p *Handler) handleUpdateUserRole(ctx context.Context, actor service.User, 
 	if json.Unmarshal(params, &target) != nil {
 		return false, invalidParams()
 	}
-	updated, err := p.accounts.UpdateRole(ctx, actor, target.ID, target.Role)
+	updated, err := p.Accounts.UpdateRole(ctx, actor, target.ID, target.Role)
 	return updated, rpcError(err)
 }
 
@@ -107,6 +107,6 @@ func (p *Handler) handleRemoveUser(ctx context.Context, params json.RawMessage) 
 	if json.Unmarshal(params, &target) != nil {
 		return false, invalidParams()
 	}
-	deleted, err := p.accounts.Remove(ctx, target.Name)
+	deleted, err := p.Accounts.Remove(ctx, target.Name)
 	return deleted, rpcError(err)
 }
