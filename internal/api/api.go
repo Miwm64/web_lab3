@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 
@@ -10,6 +11,8 @@ import (
 	"github.com/Miwm64/web_lab3/internal/service"
 	"github.com/Miwm64/web_lab3/internal/websocket"
 )
+
+const maxRequestBodySize = 128 * 1024 // 128 KiB
 
 type Handler struct {
 	Accounts *service.Accounts
@@ -35,7 +38,16 @@ func (p *Handler) authenticate(
 }
 
 func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodySize)
+
 	body, err := io.ReadAll(r.Body)
+
+	var sizeErr *http.MaxBytesError
+	if errors.As(err, &sizeErr) {
+		http.Error(w, "Request body too large", http.StatusRequestEntityTooLarge)
+		return
+	}
+
 	if err != nil || !json.Valid(body) {
 		writeError(w, nil, jsonrpc.Error{
 			Code:    jsonrpc.CodeParseError,
