@@ -23,7 +23,7 @@ func NewHits(pool *pgxpool.Pool, areas *Areas) *Hits {
 }
 
 const (
-	maxBatchSize    = 1000
+	maxBatchSize    = 500
 	DefaultPageSize = 50
 	maxPageSize     = 200
 )
