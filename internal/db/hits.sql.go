@@ -58,6 +58,44 @@ type AddHitsParams struct {
 	IsHit         bool
 }
 
+const completeHitRequest = `-- name: CompleteHitRequest :exec
+UPDATE hit_requests SET response = $3 WHERE user_id = $1 AND key = $2
+`
+
+type CompleteHitRequestParams struct {
+	UserID   int64
+	Key      string
+	Response []byte
+}
+
+func (q *Queries) CompleteHitRequest(ctx context.Context, arg CompleteHitRequestParams) error {
+	_, err := q.db.Exec(ctx, completeHitRequest, arg.UserID, arg.Key, arg.Response)
+	return err
+}
+
+const getHitRequest = `-- name: GetHitRequest :one
+SELECT request_hash, response
+FROM hit_requests
+WHERE user_id = $1 AND key = $2
+`
+
+type GetHitRequestParams struct {
+	UserID int64
+	Key    string
+}
+
+type GetHitRequestRow struct {
+	RequestHash []byte
+	Response    []byte
+}
+
+func (q *Queries) GetHitRequest(ctx context.Context, arg GetHitRequestParams) (GetHitRequestRow, error) {
+	row := q.db.QueryRow(ctx, getHitRequest, arg.UserID, arg.Key)
+	var i GetHitRequestRow
+	err := row.Scan(&i.RequestHash, &i.Response)
+	return i, err
+}
+
 const listUserHits = `-- name: ListUserHits :many
 SELECT id, user_id, area_version_id, x, y, r, is_hit, checked_at
 FROM hits
@@ -121,4 +159,24 @@ func (q *Queries) ListUserHits(ctx context.Context, arg ListUserHitsParams) ([]H
 		return nil, err
 	}
 	return items, nil
+}
+
+const reserveHitRequest = `-- name: ReserveHitRequest :execrows
+INSERT INTO hit_requests (user_id, key, request_hash)
+VALUES ($1, $2, $3)
+ON CONFLICT (user_id, key) DO NOTHING
+`
+
+type ReserveHitRequestParams struct {
+	UserID      int64
+	Key         string
+	RequestHash []byte
+}
+
+func (q *Queries) ReserveHitRequest(ctx context.Context, arg ReserveHitRequestParams) (int64, error) {
+	result, err := q.db.Exec(ctx, reserveHitRequest, arg.UserID, arg.Key, arg.RequestHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

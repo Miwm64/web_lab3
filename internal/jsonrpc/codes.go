@@ -12,6 +12,7 @@ const (
 	CodeIncorrectPassword      = -32004
 	CodeForbidden              = -32005
 	CodeStaleAreaDraft         = -32006
+	CodeIdempotencyConflict    = -32007
 	CodeNoPublishedArea        = -32020
 	CodeAreaVersionMissing     = -32021
 )

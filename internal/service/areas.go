@@ -28,7 +28,11 @@ func NewAreas(pool *pgxpool.Pool) *Areas {
 }
 
 func (s *Areas) Active(ctx context.Context) (*Area, error) {
-	area, err := s.queries.GetActiveAreaVersion(ctx)
+	return activeArea(ctx, s.queries)
+}
+
+func activeArea(ctx context.Context, queries *db.Queries) (*Area, error) {
+	area, err := queries.GetActiveAreaVersion(ctx)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoPublishedArea

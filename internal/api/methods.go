@@ -157,9 +157,9 @@ func (p *Handler) dispatch(
 	case MethodLoadAreaVersion:
 		return p.handleLoadAreaVersion(ctx, req.Params)
 	case MethodCheckHit:
-		return p.handleCheckHit(ctx, user.ID, req.Params)
+		return p.handleCheckHit(ctx, user.ID, r.Header.Get("Idempotency-Key"), req.Params)
 	case MethodCheckBatchHit:
-		return p.handleCheckBatchHit(ctx, user.ID, req.Params)
+		return p.handleCheckBatchHit(ctx, user.ID, r.Header.Get("Idempotency-Key"), req.Params)
 	case MethodGetHistory:
 		return p.handleGetHistory(ctx, user.ID, req.Params)
 	default:

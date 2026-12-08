@@ -46,7 +46,7 @@ func run() error {
 	handler := &api.Handler{
 		Accounts: service.NewAccounts(pool),
 		Areas:    areas,
-		Hits:     service.NewHits(pool, areas),
+		Hits:     service.NewHits(pool),
 		Sessions: sessions,
 		Hub:      websocket.NewHub(),
 	}

@@ -94,6 +94,8 @@ func rpcError(err error) *jsonrpc.Error {
 		return &jsonrpc.Error{Code: jsonrpc.CodeNoPublishedArea, Message: "No published area"}
 	case service.ErrAreaVersionMissing:
 		return &jsonrpc.Error{Code: jsonrpc.CodeAreaVersionMissing, Message: "Area version not found"}
+	case service.ErrIdempotencyConflict:
+		return &jsonrpc.Error{Code: jsonrpc.CodeIdempotencyConflict, Message: "Idempotency key already used for a different request"}
 	case service.ErrStaleDraft:
 		return &jsonrpc.Error{Code: jsonrpc.CodeStaleAreaDraft, Message: "Area draft changed. Reload before saving."}
 	default:
@@ -128,8 +130,9 @@ func writeError(w http.ResponseWriter, id *int, rpcErr jsonrpc.Error) {
 
 func writeJsonRPCError(w http.ResponseWriter, id *int, rpcErr jsonrpc.Error) {
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-
+	if rpcErr.Code == jsonrpc.CodeIdempotencyConflict {
+		w.WriteHeader(http.StatusConflict)
+	}
 	_ = json.NewEncoder(w).Encode(jsonrpc.ErrorResponse{
 		Version: "2.0",
 		ID:      id,

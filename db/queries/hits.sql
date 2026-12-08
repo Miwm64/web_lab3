@@ -21,3 +21,16 @@ ORDER BY
     checked_at DESC,
     id DESC
 LIMIT sqlc.arg(page_size) OFFSET sqlc.arg(page_offset);
+
+-- name: ReserveHitRequest :execrows
+INSERT INTO hit_requests (user_id, key, request_hash)
+VALUES ($1, $2, $3)
+ON CONFLICT (user_id, key) DO NOTHING;
+
+-- name: GetHitRequest :one
+SELECT request_hash, response
+FROM hit_requests
+WHERE user_id = $1 AND key = $2;
+
+-- name: CompleteHitRequest :exec
+UPDATE hit_requests SET response = $3 WHERE user_id = $1 AND key = $2;

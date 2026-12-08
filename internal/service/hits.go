@@ -15,11 +15,10 @@ import (
 type Hits struct {
 	pool    *pgxpool.Pool
 	queries *db.Queries
-	areas   *Areas
 }
 
-func NewHits(pool *pgxpool.Pool, areas *Areas) *Hits {
-	return &Hits{pool: pool, queries: db.New(pool), areas: areas}
+func NewHits(pool *pgxpool.Pool) *Hits {
+	return &Hits{pool: pool, queries: db.New(pool)}
 }
 
 const (
@@ -84,16 +83,22 @@ func toHitResult(hit db.Hit) Hit {
 	}
 }
 
-func (s *Hits) Check(ctx context.Context, userID int64, point Point) (*Hit, error) {
+func (s *Hits) Check(ctx context.Context, userID int64, key string, point Point) (*Hit, bool, error) {
+	return recordHitRequest(ctx, s, userID, key, "checkHit", point, func(q *db.Queries) (*Hit, error) {
+		return checkPoint(ctx, q, userID, point)
+	})
+}
+
+func checkPoint(ctx context.Context, q *db.Queries, userID int64, point Point) (*Hit, error) {
 	if !point.valid() {
 		return nil, ErrInvalidParams
 	}
-	area, err := s.areas.Active(ctx)
+	area, err := activeArea(ctx, q)
 	if err != nil {
 		return nil, err
 	}
 
-	hit, err := s.queries.AddHit(ctx, db.AddHitParams{
+	hit, err := q.AddHit(ctx, db.AddHitParams{
 		UserID:        userID,
 		AreaVersionID: area.ID,
 		X:             *point.X,
@@ -110,7 +115,13 @@ func (s *Hits) Check(ctx context.Context, userID int64, point Point) (*Hit, erro
 	return &result, nil
 }
 
-func (s *Hits) CheckBatch(ctx context.Context, userID int64, points []Point) (*BatchResult, error) {
+func (s *Hits) CheckBatch(ctx context.Context, userID int64, key string, points []Point) (*BatchResult, bool, error) {
+	return recordHitRequest(ctx, s, userID, key, "checkBatchHit", points, func(q *db.Queries) (*BatchResult, error) {
+		return checkPoints(ctx, q, userID, points)
+	})
+}
+
+func checkPoints(ctx context.Context, q *db.Queries, userID int64, points []Point) (*BatchResult, error) {
 	if len(points) == 0 || len(points) > maxBatchSize {
 		return nil, ErrInvalidParams
 	}
@@ -121,7 +132,7 @@ func (s *Hits) CheckBatch(ctx context.Context, userID int64, points []Point) (*B
 		}
 	}
 
-	area, err := s.areas.Active(ctx)
+	area, err := activeArea(ctx, q)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +157,7 @@ func (s *Hits) CheckBatch(ctx context.Context, userID int64, points []Point) (*B
 		}
 	}
 
-	count, err := s.queries.AddHits(ctx, rows)
+	count, err := q.AddHits(ctx, rows)
 	if err != nil {
 		return nil, err
 	}

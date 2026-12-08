@@ -9,27 +9,27 @@ import (
 	"github.com/Miwm64/web_lab3/internal/websocket"
 )
 
-func (p *Handler) handleCheckHit(ctx context.Context, userID int64, params json.RawMessage) (*service.Hit, *jsonrpc.Error) {
+func (p *Handler) handleCheckHit(ctx context.Context, userID int64, key string, params json.RawMessage) (*service.Hit, *jsonrpc.Error) {
 	var point service.Point
 	if json.Unmarshal(params, &point) != nil {
 		return nil, invalidParams()
 	}
-	hit, err := p.Hits.Check(ctx, userID, point)
-	if err == nil {
+	hit, created, err := p.Hits.Check(ctx, userID, key, point)
+	if created {
 		p.Hub.NotifyUser(userID, jsonrpc.NewNotification(websocket.HistoryChanged, nil))
 	}
 	return hit, rpcError(err)
 }
 
-func (p *Handler) handleCheckBatchHit(ctx context.Context, userID int64, params json.RawMessage) (*service.BatchResult, *jsonrpc.Error) {
+func (p *Handler) handleCheckBatchHit(ctx context.Context, userID int64, key string, params json.RawMessage) (*service.BatchResult, *jsonrpc.Error) {
 	var request struct {
 		Points []service.Point `json:"points"`
 	}
 	if json.Unmarshal(params, &request) != nil {
 		return nil, invalidParams()
 	}
-	result, err := p.Hits.CheckBatch(ctx, userID, request.Points)
-	if err == nil {
+	result, created, err := p.Hits.CheckBatch(ctx, userID, key, request.Points)
+	if created {
 		p.Hub.NotifyUser(userID, jsonrpc.NewNotification(websocket.HistoryChanged, nil))
 	}
 	return result, rpcError(err)

@@ -12,30 +12,41 @@ export class RPCError extends Error {
     }
 }
 
-export async function rpc(method, params = {}) {
+export async function rpc(method, params = {}, idempotencyKey) {
     const token = await getCSRFToken();
     const id = ++nextID;
+    const headers = { "Content-Type": "application/json", "X-CSRF-Token": token };
+    const isHit = method === "checkHit" || method === "checkBatchHit";
+    if (isHit) {
+        headers["Idempotency-Key"] = idempotencyKey ?? crypto.randomUUID();
+    }
 
-    const response = await fetch("/api", {
+    const request = {
         method: "POST",
         credentials: "same-origin",
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-Token": token
-        },
-        body: JSON.stringify({
-            jsonrpc: "2.0",
-            id,
-            method,
-            params
-        })
-    });
+        headers,
+        body: JSON.stringify({ jsonrpc: "2.0", id, method, params })
+    };
+
+    try {
+        return await send(request, id);
+    } catch (error) {
+        // A lost response may follow a committed hit. Retry once with the same key.
+        if (isHit && (error instanceof TypeError || error instanceof SyntaxError)) {
+            return send(request, id);
+        }
+        throw error;
+    }
+}
+
+async function send(request, id) {
+    const response = await fetch("/api", request);
 
     if (response.status === 403) {
         throw new Error("Request rejected. Refresh the page and try again.");
     }
 
-    if (!response.ok) {
+    if (!response.ok && response.status !== 409) {
         throw new Error(`HTTP error: ${response.status}`);
     }
 

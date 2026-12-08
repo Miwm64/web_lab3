@@ -78,6 +78,14 @@ type Hit struct {
 	CheckedAt     pgtype.Timestamptz
 }
 
+type HitRequest struct {
+	UserID      int64
+	Key         string
+	RequestHash []byte
+	Response    []byte
+	CreatedAt   pgtype.Timestamptz
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    int64
