@@ -7,11 +7,13 @@ import (
 	"time"
 
 	"github.com/Miwm64/web_lab3/internal/db"
+	"github.com/Miwm64/web_lab3/internal/logging"
 )
 
 func (p *Handler) HandleCSVExport(w http.ResponseWriter, r *http.Request) {
-	user, _, rpcErr := p.authenticate(r)
-	if rpcErr != nil {
+	user, _, err := p.authenticate(r)
+	if err != nil {
+		logging.Failure(r.Context(), "authenticate history export", err)
 		http.Error(w, "Internal error", http.StatusInternalServerError)
 		return
 	}
@@ -23,7 +25,7 @@ func (p *Handler) HandleCSVExport(w http.ResponseWriter, r *http.Request) {
 
 	writer := csv.NewWriter(w)
 	started := false
-	err := p.Hits.ExportHistory(r.Context(), user.ID, func(hits []db.Hit) error {
+	err = p.Hits.ExportHistory(r.Context(), user.ID, func(hits []db.Hit) error {
 		if !started {
 			started = true
 			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
@@ -64,6 +66,7 @@ func (p *Handler) HandleCSVExport(w http.ResponseWriter, r *http.Request) {
 		return http.NewResponseController(w).Flush()
 	})
 	if err != nil {
+		logging.Failure(r.Context(), "export history", err)
 		if started {
 			panic(http.ErrAbortHandler)
 		}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"uuid"
@@ -81,7 +82,13 @@ func (s *Accounts) Login(ctx context.Context, creds Credentials) (Session, error
 		return Session{}, ErrInvalidParams
 	}
 	row, err := s.queries.GetUserForLogin(ctx, creds.Name)
-	if err != nil || !verifyPassword(creds.Password, row.PasswordHash) {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Session{}, ErrLoginFailed
+	}
+	if err != nil {
+		return Session{}, err
+	}
+	if !verifyPassword(creds.Password, row.PasswordHash) {
 		return Session{}, ErrLoginFailed
 	}
 
@@ -89,9 +96,10 @@ func (s *Accounts) Login(ctx context.Context, creds Credentials) (Session, error
 	tokenHash := sha256.Sum256([]byte(token))
 	expiresAt := time.Now().Add(7 * 24 * time.Hour)
 
-	err = s.queries.AddSession(ctx, db.AddSessionParams{
-		TokenHash: tokenHash[:],
-		UserID:    row.ID,
+	inserted, err := s.queries.AddSession(ctx, db.AddSessionParams{
+		TokenHash:    tokenHash[:],
+		UserID:       row.ID,
+		PasswordHash: row.PasswordHash,
 		ExpiresAt: pgtype.Timestamptz{
 			Time:  expiresAt,
 			Valid: true,
@@ -100,6 +108,9 @@ func (s *Accounts) Login(ctx context.Context, creds Credentials) (Session, error
 
 	if err != nil {
 		return Session{}, err
+	}
+	if inserted == 0 {
+		return Session{}, ErrLoginFailed
 	}
 
 	return Session{Token: token, ExpiresAt: expiresAt}, nil
@@ -130,7 +141,7 @@ func (s *Accounts) ChangePassword(ctx context.Context, userID int64, tokenHash [
 
 	newHash := hashPassword(newPassword)
 
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
 		updated, err := queries.UpdatePassword(ctx, db.UpdatePasswordParams{
 			ID:           userID,
@@ -146,6 +157,10 @@ func (s *Accounts) ChangePassword(ctx context.Context, userID int64, tokenHash [
 		}
 		return queries.RemoveUserSessions(ctx, userID)
 	})
+	if err != nil {
+		return fmt.Errorf("change password transaction: %w", err)
+	}
+	return nil
 }
 
 func (s *Accounts) ListUsers(ctx context.Context) ([]User, error) {

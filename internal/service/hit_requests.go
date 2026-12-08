@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/jackc/pgx/v5"
@@ -67,7 +68,7 @@ func recordHitRequest[T any](ctx context.Context, hits *Hits, userID int64, key,
 		})
 	})
 	if err != nil {
-		return nil, false, err
+		return nil, false, fmt.Errorf("record hit transaction: %w", err)
 	}
 	return result, created, nil
 }

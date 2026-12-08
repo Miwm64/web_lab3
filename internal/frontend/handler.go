@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/Miwm64/web_lab3/internal/auth"
+	"github.com/Miwm64/web_lab3/internal/logging"
 	"github.com/Miwm64/web_lab3/web/views"
 	"github.com/Miwm64/web_lab3/web/views/pages"
 	"github.com/a-h/templ"
@@ -30,6 +31,7 @@ func requireSession(sessions *auth.Sessions, adminOnly bool) func(http.Handler) 
 			user, err := sessions.Lookup(r.Context(), auth.TokenHash(r))
 			switch {
 			case err != nil:
+				logging.Failure(r.Context(), "authenticate page", err)
 				http.Error(w, "Internal error", http.StatusInternalServerError)
 			case user == nil:
 				http.Redirect(w, r, "/login", http.StatusSeeOther)

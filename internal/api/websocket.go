@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/Miwm64/web_lab3/internal/auth"
+	"github.com/Miwm64/web_lab3/internal/logging"
 	"github.com/Miwm64/web_lab3/internal/websocket"
 )
 
@@ -12,9 +13,10 @@ func (p *Handler) HandleWebSocket(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	user, tokenHash, rpcErr := p.authenticate(r)
+	user, tokenHash, err := p.authenticate(r)
 
-	if rpcErr != nil {
+	if err != nil {
+		logging.Failure(r.Context(), "authenticate websocket", err)
 		http.Error(w, "Internal error", http.StatusInternalServerError)
 		return
 	}
@@ -28,8 +30,12 @@ func (p *Handler) HandleWebSocket(
 		func(ctx context.Context) (websocket.SessionState, error) {
 			current, err := p.Sessions.Lookup(ctx, tokenHash)
 
-			if err != nil || current == nil {
+			if err != nil {
+				logging.Failure(ctx, "revalidate websocket session", err)
 				return websocket.SessionState{}, err
+			}
+			if current == nil {
+				return websocket.SessionState{}, nil
 			}
 
 			return websocket.SessionState{

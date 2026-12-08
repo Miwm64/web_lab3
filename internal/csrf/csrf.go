@@ -9,6 +9,8 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+
+	"github.com/Miwm64/web_lab3/internal/logging"
 )
 
 const (
@@ -92,6 +94,7 @@ func (p *Protection) HandleToken(w http.ResponseWriter, r *http.Request) {
 
 		token, err = p.generate(session)
 		if err != nil {
+			logging.Failure(r.Context(), "generate CSRF token", err)
 			http.Error(w, "Internal error", http.StatusInternalServerError)
 			return
 		}

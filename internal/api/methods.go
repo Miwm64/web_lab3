@@ -113,11 +113,11 @@ func (p *Handler) dispatch(
 	var tokenHash []byte
 
 	if access != accessPublic {
-		var rpcErr *jsonrpc.Error
+		var err error
 
-		user, tokenHash, rpcErr = p.authenticate(r)
-		if rpcErr != nil {
-			return nil, rpcErr
+		user, tokenHash, err = p.authenticate(r)
+		if err != nil {
+			return nil, internalError(err)
 		}
 
 		if rpcErr := authorize(user, access); rpcErr != nil {

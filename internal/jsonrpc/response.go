@@ -16,6 +16,7 @@ type SuccessResponse struct {
 }
 
 type Error struct {
+	Cause   error  `json:"-"`
 	Code    int    `json:"code"`
 	Message string `json:"message"`
 }

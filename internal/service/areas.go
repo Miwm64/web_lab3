@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/Miwm64/web_lab3/internal/db"
@@ -155,7 +156,7 @@ func (s *Areas) PublishDraft(ctx context.Context, revision int64) (PublishedArea
 	}
 
 	if err != nil {
-		return PublishedArea{}, err
+		return PublishedArea{}, fmt.Errorf("publish draft transaction: %w", err)
 	}
 
 	return PublishedArea{

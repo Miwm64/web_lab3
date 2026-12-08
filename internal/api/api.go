@@ -8,6 +8,7 @@ import (
 
 	"github.com/Miwm64/web_lab3/internal/auth"
 	"github.com/Miwm64/web_lab3/internal/jsonrpc"
+	"github.com/Miwm64/web_lab3/internal/logging"
 	"github.com/Miwm64/web_lab3/internal/service"
 	"github.com/Miwm64/web_lab3/internal/websocket"
 )
@@ -24,11 +25,11 @@ type Handler struct {
 
 func (p *Handler) authenticate(
 	r *http.Request,
-) (*service.User, []byte, *jsonrpc.Error) {
+) (*service.User, []byte, error) {
 	tokenHash := auth.TokenHash(r)
 	row, err := p.Sessions.Lookup(r.Context(), tokenHash)
 	if err != nil {
-		return nil, nil, internalError()
+		return nil, nil, err
 	}
 	if row == nil {
 		return nil, tokenHash, nil
@@ -68,6 +69,9 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	responseData, rpcErr := p.dispatch(w, r, &req)
+	if rpcErr != nil && rpcErr.Cause != nil {
+		logging.Failure(r.Context(), *req.Method, rpcErr.Cause)
+	}
 
 	if req.ID == nil {
 		w.WriteHeader(http.StatusNoContent)
@@ -83,40 +87,41 @@ func (p *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 }
 
 func rpcError(err error) *jsonrpc.Error {
-	switch err {
-	case nil:
+	switch {
+	case err == nil:
 		return nil
-	case service.ErrUsernameExists:
+	case errors.Is(err, service.ErrUsernameExists):
 		return &jsonrpc.Error{Code: jsonrpc.CodeUsernameExists, Message: "Username already exists"}
-	case service.ErrLoginFailed:
+	case errors.Is(err, service.ErrLoginFailed):
 		return &jsonrpc.Error{Code: jsonrpc.CodeLoginFailed, Message: "Login failed"}
-	case service.ErrAuthenticationRequired:
+	case errors.Is(err, service.ErrAuthenticationRequired):
 		return &jsonrpc.Error{Code: jsonrpc.CodeAuthenticationRequired, Message: "Authentication required"}
-	case service.ErrSessionChanged:
+	case errors.Is(err, service.ErrSessionChanged):
 		return &jsonrpc.Error{Code: jsonrpc.CodeAuthenticationRequired, Message: "Session or password changed"}
-	case service.ErrIncorrectPassword:
+	case errors.Is(err, service.ErrIncorrectPassword):
 		return &jsonrpc.Error{Code: jsonrpc.CodeIncorrectPassword, Message: "Incorrect current password"}
-	case service.ErrDemoteForbidden:
+	case errors.Is(err, service.ErrDemoteForbidden):
 		return &jsonrpc.Error{Code: jsonrpc.CodeForbidden, Message: "Only the owner can demote another admin"}
-	case service.ErrInvalidParams:
+	case errors.Is(err, service.ErrInvalidParams):
 		return invalidParams()
-	case service.ErrUnknownDraft:
+	case errors.Is(err, service.ErrUnknownDraft):
 		return &jsonrpc.Error{Code: jsonrpc.CodeInvalidParams, Message: "Unknown draft revision"}
-	case service.ErrNoPublishedArea:
+	case errors.Is(err, service.ErrNoPublishedArea):
 		return &jsonrpc.Error{Code: jsonrpc.CodeNoPublishedArea, Message: "No published area"}
-	case service.ErrAreaVersionMissing:
+	case errors.Is(err, service.ErrAreaVersionMissing):
 		return &jsonrpc.Error{Code: jsonrpc.CodeAreaVersionMissing, Message: "Area version not found"}
-	case service.ErrIdempotencyConflict:
+	case errors.Is(err, service.ErrIdempotencyConflict):
 		return &jsonrpc.Error{Code: jsonrpc.CodeIdempotencyConflict, Message: "Idempotency key already used for a different request"}
-	case service.ErrStaleDraft:
+	case errors.Is(err, service.ErrStaleDraft):
 		return &jsonrpc.Error{Code: jsonrpc.CodeStaleAreaDraft, Message: "Area draft changed. Reload before saving."}
 	default:
-		return internalError()
+		return internalError(err)
 	}
 }
 
-func internalError() *jsonrpc.Error {
+func internalError(err error) *jsonrpc.Error {
 	return &jsonrpc.Error{
+		Cause:   err,
 		Code:    jsonrpc.CodeInternalError,
 		Message: "Internal error",
 	}
