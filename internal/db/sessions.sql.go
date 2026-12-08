@@ -11,19 +11,36 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const addSession = `-- name: AddSession :exec
-INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)
+const addSession = `-- name: AddSession :execrows
+INSERT INTO sessions (token_hash, user_id, expires_at)
+SELECT
+    $1::bytea,
+    users.id,
+    $2::timestamptz
+FROM users
+WHERE users.id = $3::bigint
+  AND users.password_hash = $4::text
+    FOR SHARE OF users
 `
 
 type AddSessionParams struct {
-	TokenHash []byte
-	UserID    int64
-	ExpiresAt pgtype.Timestamptz
+	TokenHash    []byte
+	ExpiresAt    pgtype.Timestamptz
+	UserID       int64
+	PasswordHash string
 }
 
-func (q *Queries) AddSession(ctx context.Context, arg AddSessionParams) error {
-	_, err := q.db.Exec(ctx, addSession, arg.TokenHash, arg.UserID, arg.ExpiresAt)
-	return err
+func (q *Queries) AddSession(ctx context.Context, arg AddSessionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addSession,
+		arg.TokenHash,
+		arg.ExpiresAt,
+		arg.UserID,
+		arg.PasswordHash,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getUserForSession = `-- name: GetUserForSession :one

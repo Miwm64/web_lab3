@@ -1,5 +1,13 @@
--- name: AddSession :exec
-INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3);
+-- name: AddSession :execrows
+INSERT INTO sessions (token_hash, user_id, expires_at)
+SELECT
+    sqlc.arg(token_hash)::bytea,
+    users.id,
+    sqlc.arg(expires_at)::timestamptz
+FROM users
+WHERE users.id = sqlc.arg(user_id)::bigint
+  AND users.password_hash = sqlc.arg(password_hash)::text
+    FOR SHARE OF users;
 
 -- name: GetUserForSession :one
 SELECT users.id, users.name, users.role
