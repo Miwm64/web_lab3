@@ -26,6 +26,13 @@ services:
       - "127.0.0.1:5432:5432"
   lab4:
     build: ./lab4
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LAB4_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-web_lab3}
+      LAB4_DB_USER: ${LAB4_DB_USER:-lab4_app}
+      LAB4_DB_PASSWORD: ${LAB4_DB_PASSWORD:-}
     ports:
       - "127.0.0.1:8081:8080"
 
