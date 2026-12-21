@@ -86,6 +86,34 @@ type HitRequest struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type Lab4Report struct {
+	ID               int64
+	UserID           int64
+	VersionAID       int64
+	VersionBID       int64
+	Radius           float64
+	AOffsetX         float64
+	AOffsetY         float64
+	ARotationRadians float64
+	BOffsetX         float64
+	BOffsetY         float64
+	BRotationRadians float64
+	StartedAt        pgtype.Timestamptz
+}
+
+type Lab4ReportPoint struct {
+	ReportID int64
+	X        int16
+	Y        pgtype.Numeric
+	HitA     bool
+	HitB     bool
+}
+
+type Lab4ReportState struct {
+	UserID        int64
+	LastClearedAt pgtype.Timestamptz
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    int64
