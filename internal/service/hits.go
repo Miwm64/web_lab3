@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"math"
 	"time"
 
 	"github.com/Miwm64/web_lab3/internal/db"
@@ -41,9 +40,7 @@ type PointCheck struct {
 var ErrAreaChanged = errors.New("active area version changed")
 
 func (p Point) valid() bool {
-	return p.X != nil && *p.X >= -5 && *p.X <= 3 && *p.X == math.Trunc(*p.X) &&
-		p.Y != nil && *p.Y >= -3 && *p.Y <= 3 &&
-		p.R != nil && *p.R >= 1 && *p.R <= 4
+	return validCoordinates(p.X, p.Y) && validRadius(p.R)
 }
 
 type Hit struct {

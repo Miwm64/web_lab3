@@ -70,6 +70,48 @@ func (q *Queries) GetAreaVersion(ctx context.Context, id int64) (GetAreaVersionR
 	return i, err
 }
 
+const listAreaVersions = `-- name: ListAreaVersions :many
+SELECT area_versions.id, area_drafts.offset_x, area_drafts.offset_y,
+       area_drafts.rotation_radians, area_versions.published_at
+FROM area_versions
+JOIN area_drafts ON area_drafts.revision = area_versions.draft_revision
+ORDER BY area_versions.id DESC
+`
+
+type ListAreaVersionsRow struct {
+	ID              int64
+	OffsetX         float64
+	OffsetY         float64
+	RotationRadians float64
+	PublishedAt     pgtype.Timestamptz
+}
+
+func (q *Queries) ListAreaVersions(ctx context.Context) ([]ListAreaVersionsRow, error) {
+	rows, err := q.db.Query(ctx, listAreaVersions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAreaVersionsRow
+	for rows.Next() {
+		var i ListAreaVersionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OffsetX,
+			&i.OffsetY,
+			&i.RotationRadians,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockAreaPublications = `-- name: LockAreaPublications :exec
 LOCK TABLE area_versions IN SHARE ROW EXCLUSIVE MODE
 `
