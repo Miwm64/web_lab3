@@ -18,6 +18,7 @@ import (
 	"github.com/Miwm64/web_lab3/internal/csrf"
 	"github.com/Miwm64/web_lab3/internal/db"
 	"github.com/Miwm64/web_lab3/internal/frontend"
+	"github.com/Miwm64/web_lab3/internal/proxy"
 	"github.com/Miwm64/web_lab3/internal/service"
 	"github.com/Miwm64/web_lab3/internal/websocket"
 	"github.com/go-chi/chi"
@@ -69,6 +70,20 @@ func run() error {
 	r.Get("/ws", handler.HandleWebSocket)
 
 	r.Mount("/api", handler.Controller(csrfProtection))
+
+	if token := os.Getenv("LAB4_GATEWAY_TOKEN"); token != "" {
+		gateway, err := proxy.NewLab4(os.Getenv("LAB4_URL"), token)
+		if err != nil {
+			return err
+		}
+		lab4 := r.With(sessions.RequireSession(false), csrfProtection.FormHandler)
+		home := func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "/lab4/reports", http.StatusSeeOther)
+		}
+		lab4.Get("/lab4", home)
+		lab4.Get("/lab4/", home)
+		lab4.Handle("/lab4/*", gateway)
+	}
 
 	server := &http.Server{
 		Addr:              ":4000",
