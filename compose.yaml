@@ -4,6 +4,9 @@ services:
     image: web_lab3
     container_name: web_lab3
     env_file: .env # must be written from .env.example
+    environment:
+      LAB4_URL: ${LAB4_URL:-http://lab4:8080}
+      LAB4_GATEWAY_TOKEN: ${LAB4_GATEWAY_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy # wait for postgres to fully load
@@ -31,8 +34,9 @@ services:
         condition: service_healthy
     environment:
       LAB4_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-web_lab3}
-      LAB4_DB_USER: ${LAB4_DB_USER:-lab4_app}
-      LAB4_DB_PASSWORD: ${LAB4_DB_PASSWORD:-}
+      LAB4_DB_USER: ${POSTGRES_USER}
+      LAB4_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      LAB4_GATEWAY_TOKEN: ${LAB4_GATEWAY_TOKEN:-}
     ports:
       - "127.0.0.1:8081:8080"
 
