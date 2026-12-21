@@ -13,6 +13,15 @@ type Area struct {
 	PublishedAt     time.Time `json:"publishedAt"`
 }
 
+func validCoordinates(x, y *float64) bool {
+	return x != nil && *x >= -5 && *x <= 3 && *x == math.Trunc(*x) &&
+		y != nil && *y >= -3 && *y <= 3
+}
+
+func validRadius(r *float64) bool {
+	return r != nil && *r >= 1 && *r <= 4
+}
+
 func (a Area) Contains(x, y, r float64) bool {
 	x -= a.OffsetX
 	y -= a.OffsetY
