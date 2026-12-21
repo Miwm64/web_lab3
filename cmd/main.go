@@ -3,11 +3,14 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/Miwm64/web_lab3/internal/api"
@@ -31,12 +34,15 @@ func main() {
 }
 
 func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	csrfProtection, err := csrf.New([]byte(os.Getenv("CSRF_SECRET")))
 	if err != nil {
 		return err
 	}
 
-	pool, err := openDatabase(context.Background())
+	pool, err := openDatabase(ctx)
 	if err != nil {
 		return err
 	}
@@ -72,7 +78,56 @@ func run() error {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	return server.ListenAndServe()
+	servers := []*http.Server{server}
+	if token := os.Getenv("LAB3_INTERNAL_TOKEN"); token != "" {
+		private := &http.Server{
+			Addr:              ":4001",
+			Handler:           http.TimeoutHandler(api.PrivateAreaRouter(areas, token), 5*time.Second, "Area API timed out"),
+			ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout:       10 * time.Second,
+			WriteTimeout:      15 * time.Second,
+			IdleTimeout:       60 * time.Second,
+		}
+		servers = append(servers, private)
+	}
+
+	return serve(ctx, servers)
+}
+
+func serve(ctx context.Context, servers []*http.Server) error {
+	serveErrors := make(chan error, len(servers))
+	for _, server := range servers {
+		go func() {
+			err := server.ListenAndServe()
+			if !errors.Is(err, http.ErrServerClosed) {
+				serveErrors <- fmt.Errorf("listen %s: %w", server.Addr, err)
+			}
+		}()
+	}
+
+	var err error
+	select {
+	case err = <-serveErrors:
+	case <-ctx.Done():
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	shutdownErrors := make(chan error, len(servers))
+	for _, server := range servers {
+		go func() {
+			shutdownErr := server.Shutdown(shutdownCtx)
+			if shutdownErr != nil {
+				shutdownErr = errors.Join(shutdownErr, server.Close())
+			}
+			shutdownErrors <- shutdownErr
+		}()
+	}
+	for range servers {
+		err = errors.Join(err, <-shutdownErrors)
+	}
+	return err
 }
 
 func openDatabase(ctx context.Context) (*pgxpool.Pool, error) {
