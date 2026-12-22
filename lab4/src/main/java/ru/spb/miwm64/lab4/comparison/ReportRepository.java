@@ -20,10 +20,7 @@ public class ReportRepository {
 
     @Transactional
     public long save(long userId, Comparison comparison) {
-        jdbc.sql("INSERT INTO lab4.report_state (user_id) VALUES (?) ON CONFLICT DO NOTHING")
-                .param(userId).update();
-        jdbc.sql("SELECT user_id FROM lab4.report_state WHERE user_id = ? FOR UPDATE")
-                .param(userId).query(Long.class).single();
+        lockUser(userId);
 
         var a = comparison.a();
         var b = comparison.b();
@@ -47,6 +44,21 @@ public class ReportRepository {
         batch.update();
 
         return reportId;
+    }
+
+    @Transactional
+    public void clear(long userId) {
+        lockUser(userId);
+        jdbc.sql("DELETE FROM lab4.reports WHERE user_id = ?").param(userId).update();
+        jdbc.sql("UPDATE lab4.report_state SET last_cleared_at = clock_timestamp() WHERE user_id = ?")
+                .param(userId).update();
+    }
+
+    private void lockUser(long userId) {
+        jdbc.sql("INSERT INTO lab4.report_state (user_id) VALUES (?) ON CONFLICT DO NOTHING")
+                .param(userId).update();
+        jdbc.sql("SELECT user_id FROM lab4.report_state WHERE user_id = ? FOR UPDATE")
+                .param(userId).query(Long.class).single();
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

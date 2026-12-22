@@ -43,5 +43,18 @@
         </tr>
     </tbody>
 </table>
+<button id="open-clear-reports" type="button">Clear my reports</button>
+<dialog id="clear-reports" aria-labelledby="clear-reports-title">
+    <h2 id="clear-reports-title">Clear your reports?</h2>
+    <p>This deletes all your saved comparisons.</p>
+    <form method="dialog">
+        <button type="submit" autofocus>Cancel</button>
+    </form>
+    <form method="post" th:action="@{/reports/clear}">
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
+        <button type="submit">Clear reports</button>
+    </form>
+</dialog>
+<script defer th:src="@{/assets/clear-reports.js}"></script>
 </body>
 </html>
