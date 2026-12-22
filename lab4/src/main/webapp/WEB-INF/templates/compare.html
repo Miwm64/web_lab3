@@ -2,10 +2,51 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Compare</title>
+    <title>Compare versions</title>
 </head>
 <body>
+<header>Добкес Михаил Константинович · Group P3206 · Variant 8512</header>
 <nav th:replace="~{fragments/navigation :: navigation}"></nav>
-<h1>Reports</h1>
+<h1>Compare versions</h1>
+<section th:if="${report != null}">
+    <p>Version A <span th:text="${report.versionA()}"></span> ·
+        Version B <span th:text="${report.versionB()}"></span> ·
+        R <span th:text="${report.radius()}"></span></p>
+    <dl>
+        <dt>Hit in both</dt>
+        <dd th:text="${report.bothHit()}"></dd>
+        <dt>Miss in both</dt>
+        <dd th:text="${report.bothMiss()}"></dd>
+        <dt>Gained hits</dt>
+        <dd th:text="${report.gained()}"></dd>
+        <dt>Lost hits</dt>
+        <dd th:text="${report.lost()}"></dd>
+    </dl>
+    <a th:href="@{/compare}">New comparison</a>
+</section>
+<section th:unless="${report != null}">
+    <p th:if="${areaError}" th:text="${areaError}"></p>
+    <p th:if="${areaError == null and #lists.size(versions) < 2}">Publish at least two versions in Lab 3.</p>
+    <form method="post" th:action="@{/compare}" th:object="${form}">
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
+        <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+        <label for="versionA">Version A</label>
+        <select th:field="*{versionA}" required>
+            <option value="">Select a version</option>
+            <option th:each="version : ${versions}" th:value="${version.id()}" th:text="${version.id()}"></option>
+        </select>
+        <p th:errors="*{versionA}"></p>
+        <label for="versionB">Version B</label>
+        <select th:field="*{versionB}" required>
+            <option value="">Select a version</option>
+            <option th:each="version : ${versions}" th:value="${version.id()}" th:text="${version.id()}"></option>
+        </select>
+        <p th:errors="*{versionB}"></p>
+        <label for="radius">R</label>
+        <input type="text" inputmode="decimal" th:field="*{radius}" required>
+        <p th:errors="*{radius}"></p>
+        <button type="submit" th:disabled="${#lists.size(versions) < 2}">Compare</button>
+    </form>
+</section>
 </body>
 </html>
