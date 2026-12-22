@@ -44,9 +44,27 @@
             <circle th:each="point, row : ${changedPoints}" th:id="|point-${row.index}|"
                     th:attr="cx=${point.x()},cy=${point.svgY()},r=${plot.unit()},
                              fill=${point.hitB() ? 'green' : 'red'}"></circle>
+            <circle id="selected-point" th:attr="r=${plot.unit() * 1.8}" fill="none" stroke="black"
+                    vector-effect="non-scaling-stroke" visibility="hidden"></circle>
         </svg>
         <figcaption>A solid, B dashed. Green gained a hit, red lost a hit.</figcaption>
     </figure>
+    <p th:if="${#lists.isEmpty(changedPoints)}">No points changed.</p>
+    <table th:unless="${#lists.isEmpty(changedPoints)}">
+        <caption>Changed points</caption>
+        <thead>
+            <tr><th scope="col">X</th><th scope="col">Y</th><th scope="col">A</th><th scope="col">B</th></tr>
+        </thead>
+        <tbody id="changed-points">
+            <tr th:each="point, row : ${changedPoints}" th:attr="data-marker=|point-${row.index}|" tabindex="0">
+                <td th:text="${point.x()}"></td>
+                <td th:text="${point.y()}"></td>
+                <td th:text="${point.hitA() ? 'Hit' : 'Miss'}"></td>
+                <td th:text="${point.hitB() ? 'Hit' : 'Miss'}"></td>
+            </tr>
+        </tbody>
+    </table>
+    <script th:unless="${#lists.isEmpty(changedPoints)}" defer th:src="@{/assets/changed-points.js}"></script>
     <a th:href="@{/compare}">New comparison</a>
 </section>
 <section th:unless="${report != null}">
