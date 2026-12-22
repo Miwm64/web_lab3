@@ -114,11 +114,15 @@
                 </div>
                 <div class="form-field">
                     <label for="radius">R</label>
-                    <input type="text" inputmode="decimal" th:field="*{radius}" required>
-                    <p class="form-error" th:errors="*{radius}"></p>
+                    <input type="text" inputmode="decimal" th:field="*{radius}" required
+                           aria-describedby="radius-error" th:attr="aria-invalid=${#fields.hasErrors('radius')}">
+                    <p id="radius-error" class="form-error" aria-live="polite" th:hidden="${!#fields.hasErrors('radius')}">
+                        <span th:errors="*{radius}"></span>
+                    </p>
                 </div>
                 <button class="button" type="submit" th:disabled="${#lists.size(versions) < 2}">Compare</button>
             </form>
+            <script defer th:src="@{/assets/compare-form.js}"></script>
         </section>
     </div>
 </main>

@@ -37,8 +37,8 @@
                             <th scope="col">Version A</th>
                             <th scope="col">Version B</th>
                             <th scope="col">R</th>
-                            <th scope="col">Started</th>
-                            <th scope="col">Result</th>
+                            <th scope="col">Started (UTC)</th>
+                            <th scope="col" class="lab4-result">Result</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -50,17 +50,17 @@
                             <td th:text="${report.versionB()}"></td>
                             <td th:text="${report.radius()}"></td>
                             <td><time th:datetime="${report.startedAt()}"
-                                      th:text="${#temporals.format(report.startedAt(), 'yyyy-MM-dd HH:mm:ss XXX')}"></time></td>
-                            <td><a class="button-secondary" th:href="@{/compare/{id}(id=${report.id()})}">Open</a></td>
+                                      th:text="${#temporals.format(report.startedAt(), 'yyyy-MM-dd HH:mm:ss')}"></time></td>
+                            <td class="lab4-result"><a class="button-secondary" th:href="@{/compare/{id}(id=${report.id()})}">Open</a></td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <p class="muted lab4-last-cleared">Last cleared:
+            <p class="muted lab4-last-cleared">Last cleared (UTC):
                 <span th:if="${overview.lastClearedAt() == null}">Never</span>
                 <time th:if="${overview.lastClearedAt() != null}"
                       th:datetime="${overview.lastClearedAt()}"
-                      th:text="${#temporals.format(overview.lastClearedAt(), 'yyyy-MM-dd HH:mm:ss XXX')}"></time>
+                      th:text="${#temporals.format(overview.lastClearedAt(), 'yyyy-MM-dd HH:mm:ss')}"></time>
             </p>
         </section>
         <dialog id="clear-reports" class="lab4-dialog" aria-labelledby="clear-reports-title">
