@@ -1,0 +1,98 @@
+@use "variables" as v;
+
+.lab4 {
+    .lab4-form {
+        max-width: 440px;
+
+        > p {
+            margin-bottom: v.$spacing;
+        }
+    }
+
+    .lab4-summary {
+        > p,
+        > dl {
+            margin-bottom: v.$spacing;
+        }
+    }
+
+    .lab4-overview {
+        margin-bottom: 24px;
+    }
+
+    .lab4-totals {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: v.$spacing;
+        margin: 0;
+
+        dt {
+            color: v.$muted;
+            font-size: 14px;
+        }
+
+        dd {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+        }
+    }
+
+    .lab4-figure {
+        margin: 0;
+    }
+
+    .lab4-plot {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 0 auto 12px;
+    }
+
+    .lab4-last-cleared {
+        margin-top: v.$spacing;
+    }
+
+    #changed-points tr {
+        cursor: pointer;
+
+        &[aria-current="true"] {
+            background: #f5f5f5;
+        }
+
+        &:focus-visible {
+            outline: 1px solid v.$foreground;
+            outline-offset: -1px;
+        }
+    }
+
+    .lab4-dialog {
+        width: min(400px, calc(100% - 32px));
+        padding: 24px;
+        color: v.$foreground;
+        background: v.$background;
+        border: 1px solid v.$border;
+        border-radius: v.$radius;
+
+        &::backdrop {
+            background: rgb(0 0 0 / 30%);
+        }
+
+        > p {
+            margin-top: 8px;
+        }
+    }
+
+    .lab4-dialog-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 12px;
+        margin-top: v.$spacing;
+
+        .button-secondary {
+            min-height: v.$control-height;
+        }
+    }
+}

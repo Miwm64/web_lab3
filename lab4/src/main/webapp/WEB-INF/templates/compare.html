@@ -1,95 +1,126 @@
 <!doctype html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Compare versions</title>
-</head>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Compare versions', ~{::main})}">
 <body>
-<header th:replace="~{fragments/student :: header}"></header>
-<nav th:replace="~{fragments/navigation :: navigation}"></nav>
-<h1>Compare versions</h1>
-<section th:if="${report != null}">
-    <p>Version A <span th:text="${report.versionA()}"></span> ·
-        Version B <span th:text="${report.versionB()}"></span> ·
-        R <span th:text="${report.radius()}"></span></p>
-    <dl>
-        <dt>Hit in both</dt>
-        <dd th:text="${report.bothHit()}"></dd>
-        <dt>Miss in both</dt>
-        <dd th:text="${report.bothMiss()}"></dd>
-        <dt>Gained hits</dt>
-        <dd th:text="${report.gained()}"></dd>
-        <dt>Lost hits</dt>
-        <dd th:text="${report.lost()}"></dd>
-    </dl>
-    <figure>
-        <svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" role="img"
-             aria-label="Area versions and changed points" th:attr="viewBox=${plot.viewBox()}">
-            <defs>
-                <path id="area-8512" d="M 0 0 V .5 A .5 .5 0 0 1 -.5 0 H -1 L 0 -1 V -.5 H 1 V 0 Z"
-                      fill="none" vector-effect="non-scaling-stroke"></path>
-            </defs>
-            <line y1="0" y2="0" th:attr="x1=${plot.left()},x2=${plot.right()}" stroke="black"
-                  vector-effect="non-scaling-stroke"></line>
-            <line x1="0" x2="0" th:attr="y1=${plot.top()},y2=${plot.bottom()}" stroke="black"
-                  vector-effect="non-scaling-stroke"></line>
-            <text th:attr="x=${plot.right() - 3 * plot.unit()},y=${-plot.unit()},font-size=${4 * plot.unit()}">X</text>
-            <text th:attr="x=${plot.unit()},y=${plot.top() + 4 * plot.unit()},font-size=${4 * plot.unit()}">Y</text>
-            <text th:attr="x=${plot.unit()},y=${4 * plot.unit()},font-size=${4 * plot.unit()}">0</text>
-            <g transform="scale(1 -1)">
-                <use href="#area-8512" stroke="black" th:attr="transform=${plot.transformA()}"></use>
-                <use href="#area-8512" stroke="gray" stroke-dasharray="4 3"
-                     th:attr="transform=${plot.transformB()}"></use>
-            </g>
-            <circle th:each="point, row : ${changedPoints}" th:id="|point-${row.index}|"
-                    th:attr="cx=${point.x()},cy=${point.svgY()},r=${plot.unit()},
-                             fill=${point.hitB() ? 'green' : 'red'}"></circle>
-            <circle id="selected-point" th:attr="r=${plot.unit() * 1.8}" fill="none" stroke="black"
-                    vector-effect="non-scaling-stroke" visibility="hidden"></circle>
-        </svg>
-        <figcaption>A solid, B dashed. Green gained a hit, red lost a hit.</figcaption>
-    </figure>
-    <p th:if="${#lists.isEmpty(changedPoints)}">No points changed.</p>
-    <table th:unless="${#lists.isEmpty(changedPoints)}">
-        <caption>Changed points</caption>
-        <thead>
-            <tr><th scope="col">X</th><th scope="col">Y</th><th scope="col">A</th><th scope="col">B</th></tr>
-        </thead>
-        <tbody id="changed-points">
-            <tr th:each="point, row : ${changedPoints}" th:attr="data-marker=|point-${row.index}|" tabindex="0">
-                <td th:text="${point.x()}"></td>
-                <td th:text="${point.y()}"></td>
-                <td th:text="${point.hitA() ? 'Hit' : 'Miss'}"></td>
-                <td th:text="${point.hitB() ? 'Hit' : 'Miss'}"></td>
-            </tr>
-        </tbody>
-    </table>
-    <script th:unless="${#lists.isEmpty(changedPoints)}" defer th:src="@{/assets/changed-points.js}"></script>
-    <a th:href="@{/compare}">New comparison</a>
-</section>
-<section th:unless="${report != null}">
-    <p th:if="${areaError}" th:text="${areaError}"></p>
-    <p th:if="${areaError == null and #lists.size(versions) < 2}">Publish at least two versions in Lab 3.</p>
-    <form method="post" th:action="@{/compare}" th:object="${form}">
-        <input type="hidden" name="_csrf" th:value="${csrfToken}">
-        <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
-        <label for="versionA">Version A</label>
-        <select th:field="*{versionA}" required>
-            <option value="">Select a version</option>
-            <option th:each="version : ${versions}" th:value="${version.id()}" th:text="${version.id()}"></option>
-        </select>
-        <p th:errors="*{versionA}"></p>
-        <label for="versionB">Version B</label>
-        <select th:field="*{versionB}" required>
-            <option value="">Select a version</option>
-            <option th:each="version : ${versions}" th:value="${version.id()}" th:text="${version.id()}"></option>
-        </select>
-        <p th:errors="*{versionB}"></p>
-        <label for="radius">R</label>
-        <input type="text" inputmode="decimal" th:field="*{radius}" required>
-        <p th:errors="*{radius}"></p>
-        <button type="submit" th:disabled="${#lists.size(versions) < 2}">Compare</button>
-    </form>
-</section>
+<main class="page-content">
+    <div class="workspace lab4">
+        <div class="workspace-heading">
+            <h1>Compare versions</h1>
+            <nav th:replace="~{fragments/navigation :: navigation}"></nav>
+        </div>
+        <div th:if="${report != null}">
+            <div class="workspace-grid">
+                <section class="workspace-section lab4-summary">
+                    <h2>Comparison result</h2>
+                    <p>Version A <span th:text="${report.versionA()}"></span> ·
+                        Version B <span th:text="${report.versionB()}"></span> ·
+                        R <span th:text="${report.radius()}"></span></p>
+                    <dl class="account-info">
+                        <dt>Hit in both</dt>
+                        <dd th:text="${report.bothHit()}"></dd>
+                        <dt>Miss in both</dt>
+                        <dd th:text="${report.bothMiss()}"></dd>
+                        <dt>Gained hits</dt>
+                        <dd th:text="${report.gained()}"></dd>
+                        <dt>Lost hits</dt>
+                        <dd th:text="${report.lost()}"></dd>
+                    </dl>
+                    <a class="button-secondary" th:href="@{/compare}">New comparison</a>
+                </section>
+                <section class="workspace-section">
+                    <h2>Plot</h2>
+                    <figure class="lab4-figure">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="lab4-plot" width="640" height="420" role="img"
+                             aria-label="Area versions and changed points" th:attr="viewBox=${plot.viewBox()}">
+                            <defs>
+                                <path id="area-8512" d="M 0 0 V .5 A .5 .5 0 0 1 -.5 0 H -1 L 0 -1 V -.5 H 1 V 0 Z"
+                                      vector-effect="non-scaling-stroke"></path>
+                                <pattern id="plot-grid" patternUnits="userSpaceOnUse"
+                                         th:attr="width=${plot.gridStep()},height=${plot.gridStep()}">
+                                    <path fill="none" stroke="#eeeeee" vector-effect="non-scaling-stroke"
+                                          th:attr="d=|M ${plot.gridStep()} 0 H 0 V ${plot.gridStep()}|"></path>
+                                </pattern>
+                            </defs>
+                            <rect fill="url(#plot-grid)" th:attr="x=${plot.left()},y=${plot.top()},
+                                  width=${plot.right() - plot.left()},height=${plot.bottom() - plot.top()}"></rect>
+                            <g transform="scale(1 -1)">
+                                <use href="#area-8512" stroke="#2563eb" stroke-width="1.5" fill="#2563eb" fill-opacity=".12"
+                                     th:attr="transform=${plot.transformA()}"></use>
+                                <use href="#area-8512" stroke="#737373" stroke-width="1.5" stroke-dasharray="4 3"
+                                     fill="#737373" fill-opacity=".08" th:attr="transform=${plot.transformB()}"></use>
+                            </g>
+                            <line y1="0" y2="0" th:attr="x1=${plot.left()},x2=${plot.right()}" stroke="currentColor"
+                                  vector-effect="non-scaling-stroke"></line>
+                            <line x1="0" x2="0" th:attr="y1=${plot.top()},y2=${plot.bottom()}" stroke="currentColor"
+                                  vector-effect="non-scaling-stroke"></line>
+                            <text th:attr="x=${plot.right() - 3 * plot.unit()},y=${-plot.unit()},font-size=${4 * plot.unit()}">X</text>
+                            <text th:attr="x=${plot.unit()},y=${plot.top() + 4 * plot.unit()},font-size=${4 * plot.unit()}">Y</text>
+                            <text th:attr="x=${plot.unit()},y=${4 * plot.unit()},font-size=${4 * plot.unit()}">0</text>
+                            <circle th:each="point, row : ${changedPoints}" th:id="|point-${row.index}|"
+                                    fill="currentColor" th:class="${point.hitB() ? 'hit' : 'miss'}"
+                                    th:attr="cx=${point.x()},cy=${point.svgY()},r=${plot.unit()}"></circle>
+                            <circle id="selected-point" th:attr="r=${plot.unit() * 1.8}" fill="none" stroke="currentColor"
+                                    vector-effect="non-scaling-stroke" visibility="hidden"></circle>
+                        </svg>
+                        <figcaption class="muted">A solid, B dashed.
+                            <span class="hit">Green gained a hit</span>, <span class="miss">red lost a hit</span>.
+                        </figcaption>
+                    </figure>
+                </section>
+            </div>
+            <section class="workspace-section">
+                <h2>Changed points</h2>
+                <p class="muted" th:if="${#lists.isEmpty(changedPoints)}">No points changed.</p>
+                <div class="table-container" th:unless="${#lists.isEmpty(changedPoints)}">
+                    <table class="history-table">
+                        <thead>
+                            <tr><th scope="col">X</th><th scope="col">Y</th><th scope="col">A</th><th scope="col">B</th></tr>
+                        </thead>
+                        <tbody id="changed-points">
+                            <tr th:each="point, row : ${changedPoints}" th:attr="data-marker=|point-${row.index}|" tabindex="0">
+                                <td th:text="${point.x()}"></td>
+                                <td th:text="${point.y()}"></td>
+                                <td th:class="${point.hitA() ? 'hit' : 'miss'}" th:text="${point.hitA() ? 'Hit' : 'Miss'}"></td>
+                                <td th:class="${point.hitB() ? 'hit' : 'miss'}" th:text="${point.hitB() ? 'Hit' : 'Miss'}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <script th:unless="${#lists.isEmpty(changedPoints)}" defer th:src="@{/assets/changed-points.js}"></script>
+            </section>
+        </div>
+        <section class="workspace-section lab4-form" th:unless="${report != null}">
+            <h2>Versions</h2>
+            <p class="form-error" role="alert" th:if="${areaError}" th:text="${areaError}"></p>
+            <p class="muted" th:if="${areaError == null and #lists.size(versions) < 2}">Publish at least two versions in Lab 3.</p>
+            <form method="post" th:action="@{/compare}" th:object="${form}">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <p class="form-error" role="alert" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+                <div class="form-field">
+                    <label for="versionA">Version A</label>
+                    <select th:field="*{versionA}" required>
+                        <option value="">Select a version</option>
+                        <option th:each="version : ${versions}" th:value="${version.id()}" th:text="${version.id()}"></option>
+                    </select>
+                    <p class="form-error" th:errors="*{versionA}"></p>
+                </div>
+                <div class="form-field">
+                    <label for="versionB">Version B</label>
+                    <select th:field="*{versionB}" required>
+                        <option value="">Select a version</option>
+                        <option th:each="version : ${versions}" th:value="${version.id()}" th:text="${version.id()}"></option>
+                    </select>
+                    <p class="form-error" th:errors="*{versionB}"></p>
+                </div>
+                <div class="form-field">
+                    <label for="radius">R</label>
+                    <input type="text" inputmode="decimal" th:field="*{radius}" required>
+                    <p class="form-error" th:errors="*{radius}"></p>
+                </div>
+                <button class="button" type="submit" th:disabled="${#lists.size(versions) < 2}">Compare</button>
+            </form>
+        </section>
+    </div>
+</main>
 </body>
 </html>

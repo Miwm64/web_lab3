@@ -21,4 +21,8 @@ public record Plot(double left, double top, double right, double bottom, double 
     public String viewBox() {
         return left + " " + top + " " + (right - left) + " " + (bottom - top);
     }
+
+    public double gridStep() {
+        return Math.pow(10, Math.ceil(Math.log10(unit * 5)));
+    }
 }
