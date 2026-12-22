@@ -37,8 +37,6 @@ services:
       LAB4_DB_USER: ${POSTGRES_USER}
       LAB4_DB_PASSWORD: ${POSTGRES_PASSWORD}
       LAB4_GATEWAY_TOKEN: ${LAB4_GATEWAY_TOKEN:-}
-    ports:
-      - "127.0.0.1:8081:8080"
 
 volumes:
   postgres_data:
