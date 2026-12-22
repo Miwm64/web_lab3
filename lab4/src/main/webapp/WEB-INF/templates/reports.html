@@ -5,7 +5,57 @@
     <title>Reports</title>
 </head>
 <body>
+<header th:replace="~{fragments/student :: header}"></header>
 <nav th:replace="~{fragments/navigation :: navigation}"></nav>
 <h1>Reports</h1>
+<dl>
+    <dt>Points examined</dt>
+    <dd th:text="${overview.totals().examined()}"></dd>
+    <dt>Gained hits</dt>
+    <dd th:text="${overview.totals().gained()}"></dd>
+    <dt>Lost hits</dt>
+    <dd th:text="${overview.totals().lost()}"></dd>
+</dl>
+<p>Last cleared:
+    <span th:if="${overview.lastClearedAt() == null}">Never</span>
+    <time th:if="${overview.lastClearedAt() != null}"
+          th:datetime="${overview.lastClearedAt()}"
+          th:text="${#temporals.format(overview.lastClearedAt(), 'yyyy-MM-dd HH:mm:ss XXX')}"></time>
+</p>
+<p th:if="${#lists.isEmpty(overview.reports())}">No saved reports.</p>
+<table th:unless="${#lists.isEmpty(overview.reports())}">
+    <thead>
+        <tr>
+            <th scope="col">Version A</th>
+            <th scope="col">Version B</th>
+            <th scope="col">R</th>
+            <th scope="col">Started</th>
+            <th scope="col">Result</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr th:each="report : ${overview.reports()}">
+            <td th:text="${report.versionA()}"></td>
+            <td th:text="${report.versionB()}"></td>
+            <td th:text="${report.radius()}"></td>
+            <td><time th:datetime="${report.startedAt()}"
+                      th:text="${#temporals.format(report.startedAt(), 'yyyy-MM-dd HH:mm:ss XXX')}"></time></td>
+            <td><a th:href="@{/compare/{id}(id=${report.id()})}">Open</a></td>
+        </tr>
+    </tbody>
+</table>
+<button id="open-clear-reports" type="button">Clear my reports</button>
+<dialog id="clear-reports" aria-labelledby="clear-reports-title">
+    <h2 id="clear-reports-title">Clear your reports?</h2>
+    <p>This deletes all your saved comparisons.</p>
+    <form method="dialog">
+        <button type="submit" autofocus>Cancel</button>
+    </form>
+    <form method="post" th:action="@{/reports/clear}">
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
+        <button type="submit">Clear reports</button>
+    </form>
+</dialog>
+<script defer th:src="@{/assets/clear-reports.js}"></script>
 </body>
 </html>

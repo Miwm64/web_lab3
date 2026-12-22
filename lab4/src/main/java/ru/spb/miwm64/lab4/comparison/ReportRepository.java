@@ -1,6 +1,7 @@
 package ru.spb.miwm64.lab4.comparison;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,10 +20,7 @@ public class ReportRepository {
 
     @Transactional
     public long save(long userId, Comparison comparison) {
-        jdbc.sql("INSERT INTO lab4.report_state (user_id) VALUES (?) ON CONFLICT DO NOTHING")
-                .param(userId).update();
-        jdbc.sql("SELECT user_id FROM lab4.report_state WHERE user_id = ? FOR UPDATE")
-                .param(userId).query(Long.class).single();
+        lockUser(userId);
 
         var a = comparison.a();
         var b = comparison.b();
@@ -48,6 +46,21 @@ public class ReportRepository {
         return reportId;
     }
 
+    @Transactional
+    public void clear(long userId) {
+        lockUser(userId);
+        jdbc.sql("DELETE FROM lab4.reports WHERE user_id = ?").param(userId).update();
+        jdbc.sql("UPDATE lab4.report_state SET last_cleared_at = clock_timestamp() WHERE user_id = ?")
+                .param(userId).update();
+    }
+
+    private void lockUser(long userId) {
+        jdbc.sql("INSERT INTO lab4.report_state (user_id) VALUES (?) ON CONFLICT DO NOTHING")
+                .param(userId).update();
+        jdbc.sql("SELECT user_id FROM lab4.report_state WHERE user_id = ? FOR UPDATE")
+                .param(userId).query(Long.class).single();
+    }
+
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Optional<SavedReport> find(long userId, long reportId) {
         return jdbc.sql("""
@@ -70,6 +83,34 @@ public class ReportRepository {
         )).optional().map(summary -> new SavedReport(summary, changedPoints(userId, reportId)));
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Overview overview(long userId) {
+        var reports = jdbc.sql("""
+                SELECT id, version_a_id, version_b_id, radius, started_at
+                FROM lab4.reports
+                WHERE user_id = ?
+                ORDER BY started_at DESC, id DESC
+                """).param(userId).query((rs, row) -> new ReportEntry(
+                rs.getLong("id"), rs.getLong("version_a_id"), rs.getLong("version_b_id"),
+                rs.getBigDecimal("radius"), rs.getObject("started_at", OffsetDateTime.class)
+        )).list();
+        var totals = jdbc.sql("""
+                SELECT count(*) AS examined,
+                       count(*) FILTER (WHERE NOT p.hit_a AND p.hit_b) AS gained,
+                       count(*) FILTER (WHERE p.hit_a AND NOT p.hit_b) AS lost
+                FROM lab4.reports r
+                JOIN lab4.report_points p ON p.report_id = r.id
+                WHERE r.user_id = ?
+                """).param(userId).query((rs, row) -> new Totals(
+                rs.getLong("examined"), rs.getLong("gained"), rs.getLong("lost")
+        )).single();
+        var lastClearedAt = jdbc.sql("""
+                SELECT last_cleared_at FROM lab4.report_state
+                WHERE user_id = ? AND last_cleared_at IS NOT NULL
+                """).param(userId).query(OffsetDateTime.class).optional().orElse(null);
+        return new Overview(reports, totals, lastClearedAt);
+    }
+
     private List<ChangedPoint> changedPoints(long userId, long reportId) {
         return jdbc.sql("""
                 SELECT p.x, p.y, p.hit_a, p.hit_b
@@ -88,6 +129,15 @@ public class ReportRepository {
     }
 
     public record SavedReport(Summary summary, List<ChangedPoint> changedPoints) {
+    }
+
+    public record ReportEntry(long id, long versionA, long versionB, BigDecimal radius, OffsetDateTime startedAt) {
+    }
+
+    public record Totals(long examined, long gained, long lost) {
+    }
+
+    public record Overview(List<ReportEntry> reports, Totals totals, OffsetDateTime lastClearedAt) {
     }
 
     public record ChangedPoint(int x, BigDecimal y, boolean hitA, boolean hitB) {
