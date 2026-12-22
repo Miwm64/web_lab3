@@ -22,6 +22,49 @@
         <dt>Lost hits</dt>
         <dd th:text="${report.lost()}"></dd>
     </dl>
+    <figure>
+        <svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" role="img"
+             aria-label="Area versions and changed points" th:attr="viewBox=${plot.viewBox()}">
+            <defs>
+                <path id="area-8512" d="M 0 0 V .5 A .5 .5 0 0 1 -.5 0 H -1 L 0 -1 V -.5 H 1 V 0 Z"
+                      fill="none" vector-effect="non-scaling-stroke"></path>
+            </defs>
+            <line y1="0" y2="0" th:attr="x1=${plot.left()},x2=${plot.right()}" stroke="black"
+                  vector-effect="non-scaling-stroke"></line>
+            <line x1="0" x2="0" th:attr="y1=${plot.top()},y2=${plot.bottom()}" stroke="black"
+                  vector-effect="non-scaling-stroke"></line>
+            <text th:attr="x=${plot.right() - 3 * plot.unit()},y=${-plot.unit()},font-size=${4 * plot.unit()}">X</text>
+            <text th:attr="x=${plot.unit()},y=${plot.top() + 4 * plot.unit()},font-size=${4 * plot.unit()}">Y</text>
+            <text th:attr="x=${plot.unit()},y=${4 * plot.unit()},font-size=${4 * plot.unit()}">0</text>
+            <g transform="scale(1 -1)">
+                <use href="#area-8512" stroke="black" th:attr="transform=${plot.transformA()}"></use>
+                <use href="#area-8512" stroke="gray" stroke-dasharray="4 3"
+                     th:attr="transform=${plot.transformB()}"></use>
+            </g>
+            <circle th:each="point, row : ${changedPoints}" th:id="|point-${row.index}|"
+                    th:attr="cx=${point.x()},cy=${point.svgY()},r=${plot.unit()},
+                             fill=${point.hitB() ? 'green' : 'red'}"></circle>
+            <circle id="selected-point" th:attr="r=${plot.unit() * 1.8}" fill="none" stroke="black"
+                    vector-effect="non-scaling-stroke" visibility="hidden"></circle>
+        </svg>
+        <figcaption>A solid, B dashed. Green gained a hit, red lost a hit.</figcaption>
+    </figure>
+    <p th:if="${#lists.isEmpty(changedPoints)}">No points changed.</p>
+    <table th:unless="${#lists.isEmpty(changedPoints)}">
+        <caption>Changed points</caption>
+        <thead>
+            <tr><th scope="col">X</th><th scope="col">Y</th><th scope="col">A</th><th scope="col">B</th></tr>
+        </thead>
+        <tbody id="changed-points">
+            <tr th:each="point, row : ${changedPoints}" th:attr="data-marker=|point-${row.index}|" tabindex="0">
+                <td th:text="${point.x()}"></td>
+                <td th:text="${point.y()}"></td>
+                <td th:text="${point.hitA() ? 'Hit' : 'Miss'}"></td>
+                <td th:text="${point.hitB() ? 'Hit' : 'Miss'}"></td>
+            </tr>
+        </tbody>
+    </table>
+    <script th:unless="${#lists.isEmpty(changedPoints)}" defer th:src="@{/assets/changed-points.js}"></script>
     <a th:href="@{/compare}">New comparison</a>
 </section>
 <section th:unless="${report != null}">

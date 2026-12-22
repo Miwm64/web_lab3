@@ -72,7 +72,9 @@ public class ComparisonController {
                         @RequestAttribute("currentUser") CurrentUser user, Model model) {
         var report = reports.find(user.id(), id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        model.addAttribute("report", report);
+        model.addAttribute("report", report.summary());
+        model.addAttribute("plot", Plot.of(report.summary()));
+        model.addAttribute("changedPoints", report.changedPoints());
         return "compare";
     }
 

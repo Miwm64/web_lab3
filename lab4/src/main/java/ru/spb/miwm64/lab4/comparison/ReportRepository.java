@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
@@ -47,9 +48,12 @@ public class ReportRepository {
         return reportId;
     }
 
-    public Optional<Summary> find(long userId, long reportId) {
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<SavedReport> find(long userId, long reportId) {
         return jdbc.sql("""
                 SELECT r.version_a_id, r.version_b_id, r.radius,
+                       r.a_offset_x, r.a_offset_y, r.a_rotation_radians,
+                       r.b_offset_x, r.b_offset_y, r.b_rotation_radians,
                        count(*) FILTER (WHERE p.hit_a AND p.hit_b) AS both_hit,
                        count(*) FILTER (WHERE NOT p.hit_a AND NOT p.hit_b) AS both_miss,
                        count(*) FILTER (WHERE NOT p.hit_a AND p.hit_b) AS gained,
@@ -60,11 +64,42 @@ public class ReportRepository {
                 GROUP BY r.id
                 """).params(reportId, userId).query((rs, row) -> new Summary(
                 rs.getLong("version_a_id"), rs.getLong("version_b_id"), rs.getBigDecimal("radius"),
+                new Transform(rs.getDouble("a_offset_x"), rs.getDouble("a_offset_y"), rs.getDouble("a_rotation_radians")),
+                new Transform(rs.getDouble("b_offset_x"), rs.getDouble("b_offset_y"), rs.getDouble("b_rotation_radians")),
                 rs.getLong("both_hit"), rs.getLong("both_miss"), rs.getLong("gained"), rs.getLong("lost")
-        )).optional();
+        )).optional().map(summary -> new SavedReport(summary, changedPoints(userId, reportId)));
+    }
+
+    private List<ChangedPoint> changedPoints(long userId, long reportId) {
+        return jdbc.sql("""
+                SELECT p.x, p.y, p.hit_a, p.hit_b
+                FROM lab4.report_points p
+                JOIN lab4.reports r ON r.id = p.report_id
+                WHERE r.id = ? AND r.user_id = ? AND p.hit_a <> p.hit_b
+                ORDER BY p.x, p.y
+                """).params(reportId, userId).query((rs, row) -> new ChangedPoint(
+                rs.getInt("x"), rs.getBigDecimal("y"), rs.getBoolean("hit_a"), rs.getBoolean("hit_b")
+        )).list();
     }
 
     public record Summary(long versionA, long versionB, BigDecimal radius,
+                          Transform a, Transform b,
                           long bothHit, long bothMiss, long gained, long lost) {
+    }
+
+    public record SavedReport(Summary summary, List<ChangedPoint> changedPoints) {
+    }
+
+    public record ChangedPoint(int x, BigDecimal y, boolean hitA, boolean hitB) {
+        public BigDecimal svgY() {
+            return y.negate();
+        }
+    }
+
+    public record Transform(double x, double y, double radians) {
+        public String svg(double radius) {
+            double degrees = Math.toDegrees(Math.atan2(Math.sin(radians), Math.cos(radians)));
+            return "translate(" + x + " " + y + ") rotate(" + degrees + ") scale(" + radius + ")";
+        }
     }
 }
