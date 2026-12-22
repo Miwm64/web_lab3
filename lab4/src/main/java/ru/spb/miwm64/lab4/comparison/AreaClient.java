@@ -32,7 +32,7 @@ public class AreaClient {
     public List<Version> list() {
         requireToken();
         var result = client.get().uri("/internal/v1/area-versions").retrieve().body(Versions.class);
-        if (result == null || result.versions() == null || result.versions().contains(null)) {
+        if (result == null || result.versions() == null || result.versions().stream().anyMatch(Objects::isNull)) {
             throw new RestClientException("Missing published versions");
         }
         return result.versions();

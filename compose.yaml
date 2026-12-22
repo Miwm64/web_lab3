@@ -7,6 +7,7 @@ services:
     environment:
       LAB4_URL: ${LAB4_URL:-http://lab4:8080}
       LAB4_GATEWAY_TOKEN: ${LAB4_GATEWAY_TOKEN:-}
+      LAB3_INTERNAL_TOKEN: ${LAB3_INTERNAL_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy # wait for postgres to fully load
