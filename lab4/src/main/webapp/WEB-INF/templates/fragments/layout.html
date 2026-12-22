@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">Lab 4</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+<header th:replace="~{fragments/student :: header}"></header>
+<main th:replace="${content}"></main>
+<footer class="footer">Developed by Miwm64</footer>
+</body>
+</html>
