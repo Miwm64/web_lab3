@@ -4,8 +4,7 @@ public record Plot(double left, double top, double right, double bottom, double 
                    String transformA, String transformB) {
     static Plot of(ReportRepository.Summary report) {
         double radius = report.radius().doubleValue();
-        // The farthest point on the base outline is the rectangle corner at (R, -R/2).
-        double reach = Math.hypot(radius, radius / 2);
+        double reach = Math.hypot(radius, radius);
         var a = report.a();
         var b = report.b();
         double left = Math.min(-5, Math.min(a.x(), b.x()) - reach);
