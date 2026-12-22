@@ -83,3 +83,18 @@ jobs:
                   go-version-file: go.mod
             - name: Check Go module files
               run: make tidy
+
+    java-build:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-java@v6
+              with:
+                  distribution: temurin
+                  java-version: '25'
+                  cache: maven
+                  cache-dependency-path: lab4/pom.xml
+            - name: Lint Java and package the WAR
+              working-directory: lab4
+              run: mvn -B -ntp -Dmaven.compiler.failOnWarning=true package

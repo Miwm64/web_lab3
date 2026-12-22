@@ -13,6 +13,13 @@ FROM area_versions
 JOIN area_drafts ON area_drafts.revision = area_versions.draft_revision
 WHERE area_versions.id = $1;
 
+-- name: ListAreaVersions :many
+SELECT area_versions.id, area_drafts.offset_x, area_drafts.offset_y,
+       area_drafts.rotation_radians, area_versions.published_at
+FROM area_versions
+JOIN area_drafts ON area_drafts.revision = area_versions.draft_revision
+ORDER BY area_versions.id DESC;
+
 -- name: LockAreaPublications :exec
 LOCK TABLE area_versions IN SHARE ROW EXCLUSIVE MODE;
 

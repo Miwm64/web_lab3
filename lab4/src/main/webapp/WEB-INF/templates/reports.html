@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Reports', ~{::main})}">
+<body>
+<main class="page-content">
+    <div class="workspace lab4">
+        <div class="workspace-heading">
+            <h1>Reports</h1>
+            <nav th:replace="~{fragments/navigation :: navigation}"></nav>
+        </div>
+        <section class="workspace-section lab4-overview">
+            <h2>Statistics</h2>
+            <dl class="lab4-totals">
+                <div>
+                    <dt>Points examined</dt>
+                    <dd th:text="${overview.totals().examined()}"></dd>
+                </div>
+                <div>
+                    <dt>Gained hits</dt>
+                    <dd th:text="${overview.totals().gained()}"></dd>
+                </div>
+                <div>
+                    <dt>Lost hits</dt>
+                    <dd th:text="${overview.totals().lost()}"></dd>
+                </div>
+            </dl>
+        </section>
+        <section class="workspace-section">
+            <div class="section-heading">
+                <h2>Saved reports</h2>
+                <button id="open-clear-reports" class="button-secondary" type="button">Clear my reports</button>
+            </div>
+            <div class="table-container">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Version A</th>
+                            <th scope="col">Version B</th>
+                            <th scope="col">R</th>
+                            <th scope="col">Started</th>
+                            <th scope="col" class="lab4-result">Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(overview.reports())}">
+                            <td class="empty-table" colspan="5">No saved reports.</td>
+                        </tr>
+                        <tr th:each="report : ${overview.reports()}">
+                            <td th:text="${report.versionA()}"></td>
+                            <td th:text="${report.versionB()}"></td>
+                            <td th:text="${report.radius()}"></td>
+                            <td><time th:datetime="${report.startedAt()}"
+                                      th:attr="data-local-time=${report.startedAt().toInstant().toEpochMilli()}"
+                                      th:text="${#temporals.format(report.startedAt(), 'yyyy-MM-dd HH:mm:ss')}"></time></td>
+                            <td class="lab4-result"><a class="button-secondary" th:href="@{/compare/{id}(id=${report.id()})}">Open</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted lab4-last-cleared">Last cleared:
+                <span th:if="${overview.lastClearedAt() == null}">Never</span>
+                <time th:if="${overview.lastClearedAt() != null}"
+                      th:datetime="${overview.lastClearedAt()}"
+                      th:attr="data-local-time=${overview.lastClearedAt().toInstant().toEpochMilli()}"
+                      th:text="${#temporals.format(overview.lastClearedAt(), 'yyyy-MM-dd HH:mm:ss')}"></time>
+            </p>
+        </section>
+        <dialog id="clear-reports" class="lab4-dialog" aria-labelledby="clear-reports-title">
+            <h2 id="clear-reports-title">Clear your reports?</h2>
+            <p>This deletes all your saved comparisons.</p>
+            <div class="lab4-dialog-actions">
+                <form method="dialog">
+                    <button class="button-secondary" type="submit" autofocus>Cancel</button>
+                </form>
+                <form method="post" th:action="@{/reports/clear}">
+                    <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                    <button class="button" type="submit">Clear reports</button>
+                </form>
+            </div>
+        </dialog>
+        <noscript><p class="muted">Times are shown in UTC.</p></noscript>
+        <script defer th:src="@{/assets/reports.js}"></script>
+    </div>
+</main>
+</body>
+</html>
