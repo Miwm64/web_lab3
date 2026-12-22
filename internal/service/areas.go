@@ -32,6 +32,25 @@ func (s *Areas) Active(ctx context.Context) (*Area, error) {
 	return activeArea(ctx, s.queries)
 }
 
+func (s *Areas) List(ctx context.Context) ([]Area, error) {
+	rows, err := s.queries.ListAreaVersions(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	areas := make([]Area, len(rows))
+	for i, row := range rows {
+		areas[i] = Area{
+			ID:              row.ID,
+			OffsetX:         row.OffsetX,
+			OffsetY:         row.OffsetY,
+			RotationRadians: row.RotationRadians,
+			PublishedAt:     row.PublishedAt.Time,
+		}
+	}
+	return areas, nil
+}
+
 func activeArea(ctx context.Context, queries *db.Queries) (*Area, error) {
 	area, err := queries.GetActiveAreaVersion(ctx)
 

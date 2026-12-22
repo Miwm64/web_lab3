@@ -82,31 +82,11 @@ func (p *Protection) valid(session, token string) bool {
 }
 
 func (p *Protection) HandleToken(w http.ResponseWriter, r *http.Request) {
-	session := sessionToken(r)
-
-	var token string
-
-	if cookie, err := r.Cookie(cookieName); err == nil &&
-		p.valid(session, cookie.Value) {
-		token = cookie.Value
-	} else {
-		var err error
-
-		token, err = p.generate(session)
-		if err != nil {
-			logging.Failure(r.Context(), "generate CSRF token", err)
-			http.Error(w, "Internal error", http.StatusInternalServerError)
-			return
-		}
-
-		http.SetCookie(w, &http.Cookie{
-			Name:     cookieName,
-			Value:    token,
-			Path:     "/",
-			HttpOnly: true,
-			Secure:   true,
-			SameSite: http.SameSiteStrictMode,
-		})
+	token, err := p.ensureToken(w, r)
+	if err != nil {
+		logging.Failure(r.Context(), "generate CSRF token", err)
+		http.Error(w, "Internal error", http.StatusInternalServerError)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -119,6 +99,33 @@ func (p *Protection) HandleToken(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (p *Protection) ensureToken(w http.ResponseWriter, r *http.Request) (string, error) {
+	session := sessionToken(r)
+	if cookie, err := r.Cookie(cookieName); err == nil && p.valid(session, cookie.Value) {
+		return cookie.Value, nil
+	}
+
+	token, err := p.generate(session)
+	if err != nil {
+		return "", err
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     cookieName,
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteStrictMode,
+	})
+	return token, nil
+}
+
+func (p *Protection) validRequest(r *http.Request, token string) bool {
+	cookie, err := r.Cookie(cookieName)
+	return err == nil && token != "" &&
+		hmac.Equal([]byte(cookie.Value), []byte(token)) && p.valid(sessionToken(r), token)
+}
+
 func (p *Protection) Handler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -127,13 +134,7 @@ func (p *Protection) Handler(next http.Handler) http.Handler {
 			return
 		}
 
-		cookie, err := r.Cookie(cookieName)
-		token := r.Header.Get(headerName)
-
-		if err != nil ||
-			token == "" ||
-			!hmac.Equal([]byte(cookie.Value), []byte(token)) ||
-			!p.valid(sessionToken(r), token) {
+		if !p.validRequest(r, r.Header.Get(headerName)) {
 			http.Error(w, "Invalid CSRF token", http.StatusForbidden)
 			return
 		}

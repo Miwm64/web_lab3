@@ -1,0 +1,5 @@
+module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=java.se
+embed-server --std-out=echo
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql,driver-class-name=org.postgresql.Driver)
+/subsystem=datasources/data-source=Lab4DS:add(jndi-name="java:jboss/datasources/Lab4DS",driver-name=postgresql,connection-url="${env.LAB4_DB_URL}",user-name="${env.LAB4_DB_USER}",password="${env.LAB4_DB_PASSWORD}",jta=false)
+stop-embedded-server
